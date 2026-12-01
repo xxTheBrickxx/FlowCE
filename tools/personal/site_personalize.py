@@ -39,7 +39,7 @@ s = s.replace('<section class="hero wrap">\n  <div class="hero-text">\n', '<sect
     s.replace('<section class="hero wrap">\r\n  <div class="hero-text">\r\n', '<section class="hero wrap">\r\n  <div class="hero-text">\r\n    ' + banner + '\r\n', 1)
 if 'Personal edition (' not in s:
     raise SystemExit('site_personalize: the banner found no place (upstream page changed?)')
-for bad in ('goatcounter', 'chat.js', 'firebase', 'id="bug-form"'):
+for bad in ('gc.zgo.at', 'chat.js', 'firebase', 'id="bug-form"'):
     if bad in s:
         raise SystemExit(f'site_personalize: {bad} still in index.html')
 p.write_text(s, encoding='utf-8')

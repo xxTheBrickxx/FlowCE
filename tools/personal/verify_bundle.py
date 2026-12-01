@@ -5,7 +5,7 @@ usage: python tools/personal/verify_bundle.py <file or URL> [--expect calc3] [--
 import io, re, sys, urllib.request, zipfile
 
 MAX = 2818045
-MARKERS = {'calc3': [b'Sets 32-38', b'impl3(', b'rates3(', b'Tangent plane F(x,y,z) = c']}
+MARKERS = {'calc3': [b'Sets 32-38', b'impl3(', b'rates3(', b'Tangent plane: F(x,y,z) = c']}
 
 
 def main():

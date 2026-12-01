@@ -19,12 +19,12 @@ DEFAULT = '00011'
 def code_of(name):
     if name == 'FlowCE.b84':
         return DEFAULT
-    m = re.fullmatch(r'FlowCE-([a-z-]+)\.b84', name)
+    m = re.fullmatch(r'FlowCE-([a-z0-9-]+)\.b84', name)
     if not m:
         return None
     parts = m.group(1).split('-')
     if parts == ['core']:
-        return '0000'
+        return '0' * len(PACKS)
     if any(p not in PACKS for p in parts) or len(set(parts)) != len(parts):
         return None
     return ''.join('1' if p in parts else '0' for p in PACKS)
