@@ -53,6 +53,25 @@ Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A n
 - If a unit must replace an add-on, change `DEFAULT` in `site/packs.py` and the banner in
   `tools/personal/site_personalize.py`, and tell the user which add-on left.
 
+## 4b. Test in the emulator before any release (required)
+The user's ROM (OS 5.8.0.0022, boot 5.6.1) is in WSL `~/flowce/rom/`, never in the repo. Headless CEmu:
+`bash tools/personal/emu/build.sh` (see its header; source in git-ignored `emu/CEmu`, v2.0). Scenarios:
+`bash tools/personal/emu/emu.sh <rom|state.ce> <shotdir> steps...` (steps in `tools/personal/emu/run.py`;
+`bundle:PATH.b84` sends A+INST to RAM and AppIns to archive in one USB transfer each). Clean start state:
+`~/flowce/states/apps_menu.ce`. Install = prgm, enter, enter (arTIfiCE shell), enter (INST), enter, wait;
+"Success! Will now reset" + enter gives NMI resets + RAM Cleared: expected (INST returns into new flash).
+Then apps, 2, splash, enter, `key:on` (FlowCE's idle power-off fires within seconds in the emulator: black
+screen, LCD off, not a crash), f5 = more. Screens: `\\wsl.localhost\Ubuntu-24.04\home\aegis\flowce\shots\`.
+A reset prints `[CEmu] NMI ...` and a `[TRACE]` dump in `<shotdir>/stderr.log`: map it with
+`python tools/personal/emu/where.py <DEMO.map> --log <stderr.log>`. Don't save states mid-animation.
+Test the exact `_site/files/FlowCE.b84` you will publish (record its SHA-256), through: launch, key, main
+screen, more > Calc 3 > Implicit (x^2+x*y+y^2=7, y, (1,2) gives y'=-4/5), quit (2nd mode), relaunch.
+
+personal-1 lesson: toolchain v15.0 miscompiled ui_band_load (IX, the frame pointer, loaded with 0xD40000,
+then `ld sp, ix`): every v15.0 build reset when the start screen faded out. `tools/personal/ix_clobbercheck.py`
+now refuses such builds in `wsl_build_v15.sh`; ui_gfx.c's band_copy is noinline. In CEmu on OS 5.8.0,
+upstream's own FlowCE 3.0 bundle stops with ERR: BAD ADDRESS (not investigated).
+
 ## 5. Release and update the same installer page
 1. `bash tools/personal/packs_build.sh personal-N <codes with the new digit>` → `releases/personal-N/`
    (copies upstream v3.0 bundles for combinations without units: `releases/upstream-v3.0/`, from

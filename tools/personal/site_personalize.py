@@ -32,7 +32,9 @@ if repo:
 banner = ('<p class="pill" style="display:block;margin:0 0 12px">Personal edition ({rel}) of '
           '<a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>: adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>. '
           'The standard bundle here is Calc 3 with Differential equations: Calc 3 takes Statistics\' place, both don\'t fit. '
-          'Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream\'s FlowCE 3.0 bundles, unchanged. '
+          'Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream\'s FlowCE 3.0 bundles, unchanged '
+          '(in CEmu on OS 5.8.0.0022 upstream\'s standard bundle stopped at launch with ERR: BAD ADDRESS; the standard '
+          'Calc 3 bundle here was tested there). '
           'Not an official FlowCE release.</p>').format(rel=rel)
 s = s.replace('<section class="hero wrap">\n  <div class="hero-text">\n', '<section class="hero wrap">\n  <div class="hero-text">\n    ' + banner + '\n', 1) \
     if '<section class="hero wrap">\n  <div class="hero-text">\n' in s else \
