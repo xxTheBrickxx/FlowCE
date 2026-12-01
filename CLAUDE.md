@@ -46,7 +46,10 @@ Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A n
 - `bash tools/personal/ce_build.sh en-steps-q<code>-v15` (toolchain v15.0 in WSL; `-i20`/`-i30b` = less inlining).
   Limit 2,818,045 B (43 flash pages). `python tools/personal/mapdiff.py <variantA> <variantB>` shows what grew.
 - Measured (v15.0): no packs 2,717,431; +diffeq 2,784,807; +stats 2,778,807; calc3 alone 2,754,151;
-  calc3+diffeq 2,798,535 (-i20); calc3+stats 2,792,839 (-i20). calc3+stats+diffeq does not fit.
+  calc3+diffeq 2,798,535 (-i20, the page's standard FlowCE.b84); calc3+stats 2,815,607; calc3+vectors 2,817,543
+  (-i20b). calc3+stats+diffeq and calc3+series (2,905,575) do not fit.
+- Never run two builds at once: they share `~/flowce/kb/src15` (a stopped Git Bash job keeps running in WSL;
+  check `pgrep -af wsl_build` in WSL first).
 - If a unit must replace an add-on, change `DEFAULT` in `site/packs.py` and the banner in
   `tools/personal/site_personalize.py`, and tell the user which add-on left.
 
