@@ -92,7 +92,8 @@ static NOINL std::string c3d(const gen & g0,bool approx=true){
   }
   std::string s=c3p(g);
   if (approx && c3isnum(g) && !is_integer(g) && g.type!=_DOUBLE_ && !is_undef(g)){
-    char b[24]; snprintf(b,sizeof b," \xe2\x89\x88%.6g",c3dbl(g)); s+=b;
+    if (isalpha((unsigned char)s[s.size()-1])){ s.insert(s.begin(),'('); s+=')'; } // ((15*pi): a name before the sign would take it in)
+    char b[24]; snprintf(b,sizeof b,"\xe2\x89\x88%.6g",c3dbl(g)); s+=b;
   }
   return s;
 }
