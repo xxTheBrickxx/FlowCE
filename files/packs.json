@@ -11,7 +11,7 @@
  "builds": {
   "00001": {
    "file": "FlowCE-calc3.b84",
-   "size": 2754215
+   "size": 2754567
   },
   "00000": {
    "file": "FlowCE-core.b84",
@@ -27,7 +27,7 @@
   },
   "00101": {
    "file": "FlowCE-stats-calc3.b84",
-   "size": 2815607
+   "size": 2815959
   },
   "00110": {
    "file": "FlowCE-stats-diffeq.b84",
@@ -39,7 +39,7 @@
   },
   "01001": {
    "file": "FlowCE-vectors-calc3.b84",
-   "size": 2817543
+   "size": 2817975
   },
   "01010": {
    "file": "FlowCE-vectors-diffeq.b84",
@@ -55,7 +55,7 @@
   },
   "00011": {
    "file": "FlowCE.b84",
-   "size": 2798535
+   "size": 2798887
   }
  }
 }
