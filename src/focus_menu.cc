@@ -97,6 +97,36 @@ static const fm_item m_c3[] = {
 };
 static const char * const C3_REL[] = {"V=pi*r^2*h", "V=pi*r^2*h/3", "V=pi*h*(R^2+R*r+r^2)/3", "P=V*I", "P=I^2*R", "P*V=n*R*T"};
 enum { C3_RATES = 12 }; // (m_c3's custom related rates; the shortcuts after it)
+// what the lists show (m_c3, 19 rows, was unreadable in one card: rows 10 px): Calc 3's ten, the four directional
+// derivatives and the seven related rates in lists of their own; C3_FORM: each list row's form (m_c3's index)
+static const fm_item m_c3top[] = {
+  {0, 0, "y'", "Implicit: y', z_x z_y, w_x...", 0, 0},
+  {0, 0, "dw/dt", "Chain rule: 1 or 2 parameters", 0, 0},
+  {0, 0, "D_u f", "Directional derivative...", 0, FA_C3D},
+  {0, 0, "grad(f)", "Gradient, steepest ascent", 0, 0},
+  {0, 0, "df", "Linear estimate, differential", 0, 0},
+  {0, 0, "f_xy", "2nd partials, quadratic Taylor", 0, 0},
+  {0, 0, "z", "Tangent plane: z = f(x,y)", 0, 0},
+  {0, 0, "F=c", "Tangent plane: F(x,y,z) = c", 0, 0},
+  {0, 0, "abs(df)", "Error: absolute, relative, %", 0, 0},
+  {0, 0, "V'", "Related rates...", 0, FA_C3R},
+};
+static const fm_item m_c3dir[] = {
+  {0, 0, "D_u f", "D_u f along a vector u", 0, 0},
+  {0, 0, "PQ", "D_u f toward a point Q", 0, 0},
+  {0, 0, "\xce\xb8", "D_u f at an angle (radians)", 0, 0},
+  {0, 0, "\xce\xb8", "D_u f at an angle (degrees)", 0, 0},
+};
+static const fm_item m_c3rat[] = {
+  {0, 0, "V'", "Related rates: your formula", 0, 0},
+  {0, 0, "V'", "Rates: cylinder V = \xcf\x80r^2h", 0, 0},
+  {0, 0, "V'", "Rates: cone V = \xcf\x80r^2h/3", 0, 0},
+  {0, 0, "V'", "Rates: frustum of a cone", 0, 0},
+  {0, 0, "P'", "Rates: power P = VI", 0, 0},
+  {0, 0, "P'", "Rates: power P = I^2R", 0, 0},
+  {0, 0, "T'", "Rates: ideal gas PV = nRT", 0, 0},
+};
+static const signed char C3_FORM[3][10] = {{0, 1, -1, 6, 7, 8, 9, 10, 11, -1}, {2, 3, 4, 5}, {12, 13, 14, 15, 16, 17, 18}};
 #endif
 #ifdef FLOWCE_STEPS
 // the calculus card's applications (steps.cc): each card shows its integral; a, b left empty: where
@@ -187,7 +217,9 @@ static const fm_menu M_VEC = {2, 3, N(m_vec), m_vec, 1}; // (three by three, its
 static const fm_menu M_VAPPS = {0, 1, N(m_vapps), m_vapps}; // (a list, each its form)
 #endif
 #ifdef FLOWCE_CALC3
-static const fm_menu M_C3 = {0, 1, N(m_c3), m_c3}; // (a list, each its form)
+static const fm_menu M_C3 = {0, 1, N(m_c3top), m_c3top}; // (lists, each row its form or a list)
+static const fm_menu M_C3D = {0, 1, N(m_c3dir), m_c3dir};
+static const fm_menu M_C3R = {0, 1, N(m_c3rat), m_c3rat};
 #endif
 #define CALC_MENU {2, 3, N(m_calc), m_calc, 1}
 #else
@@ -280,7 +312,7 @@ static signed char PLV[60];
 // The fixed menus' previews (the F-keys' cards, the applications'), kept once laid out: laying them
 // out again took a third of the calculus card's opening. Given back when the heap runs out.
 struct kept { mi_layout * L; short w, h; signed char lv[16]; };
-enum { NKEPT = 10 }; // (the six tabs' cards; the applications', the vectors' card, its forms; the Calc 3 list: sub_slot 3, KP[9])
+enum { NKEPT = 12 }; // (the six tabs' cards; the applications', the vectors' card, its forms; the Calc 3 lists: sub_slot 3-5, KP[9-11])
 static kept * KP[NKEPT];
 static void drop_pl() { // PL let go (kept ones stay)
   for (int c = 0; c < NKEPT; ++c) if (PL && KP[c] && PL == KP[c]->L) { PL = 0; return; }
@@ -1940,7 +1972,7 @@ static void theme_card(int id, int oy) {
   }
 }
 
-static signed char pop_last[6], sub_last[4]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
+static signed char pop_last[6], sub_last[6]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
 static int sub_slot(const fm_menu * sub) {
 #ifdef FLOWCE_VECTORS
   if (sub == &M_VEC) return 1;
@@ -1948,6 +1980,8 @@ static int sub_slot(const fm_menu * sub) {
 #endif
 #ifdef FLOWCE_CALC3
   if (sub == &M_C3) return 3;
+  if (sub == &M_C3D) return 4;
+  if (sub == &M_C3R) return 5;
 #endif
   return 0;
 }
@@ -1970,10 +2004,10 @@ int focus_popover(int key, const char ** text, int * back) {
       else { *text = it.text; *back = it.back; res = FA_INSERT; }
     }
 #ifdef FLOWCE_STEPS
-    if ((sub == &M_APPS || ss == 2 || ss == 3) && r >= 0) { // an application: its form in the card's place; closed, the
+    if ((sub == &M_APPS || ss == 2 || (ss >= 3 && !m.items[r].act)) && r >= 0) { // an application: its form in the card's place; closed, the
       drop_pl();                  // applications' card again
       af_tab = (signed char)id;
-      if ((*text = app_form(ss == 3 ? AF_C3 + r : ss == 2 ? AF_VEC + r : r, py))) {
+      if ((*text = app_form(ss >= 3 ? AF_C3 + C3_FORM[ss - 3][r] : ss == 2 ? AF_VEC + r : r, py))) {
         close_card(0, 1);
         return FA_RUN;
       }
@@ -1982,7 +2016,7 @@ int focus_popover(int key, const char ** text, int * back) {
       if (py > fy) focus_repaint(fy - 2, py);
       continue;
     }
-    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
+    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3 || res == FA_C3D || res == FA_C3R) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
       const int oy = py;  // strip the calculus card showed above it is repainted (the stage under
       drop_pl();        // it all was, 0.2 s: keys typed meanwhile were lost)
 #ifdef FLOWCE_VECTORS
@@ -1992,6 +2026,8 @@ int focus_popover(int key, const char ** text, int * back) {
 #endif
 #ifdef FLOWCE_CALC3
       if (res == FA_C3) sub = &M_C3;
+      if (res == FA_C3D) sub = &M_C3D;
+      if (res == FA_C3R) sub = &M_C3R;
 #endif
       geometry(id, *sub);
       if (py > oy) focus_repaint(oy - 2, py);

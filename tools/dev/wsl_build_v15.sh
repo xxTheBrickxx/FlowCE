@@ -83,6 +83,8 @@ link 0
 python3 tools/dev/v15_biascheck.py obj/lto.s || { echo "[build] REFUSED (tools/dev/v15_biascheck.py)"; exit 1; }
 # and drops the carry clear before some subtractions (a stale borrow): refuse those too
 python3 tools/dev/v15_carrycheck.py obj/lto.s || { echo "[build] REFUSED (tools/dev/v15_carrycheck.py)"; exit 1; }
+# (personal edition) and overwrites IX, the frame pointer, before restoring sp from it (the stack in VRAM: personal-1)
+if [ -f tools/personal/ix_clobbercheck.py ]; then python3 tools/personal/ix_clobbercheck.py obj/lto.s || { echo "[build] REFUSED (tools/personal/ix_clobbercheck.py)"; exit 1; }; fi
 pack_all
 if [ "$last" -lt 1024 ]; then
   # INST stops on a last AppIns under 1 KB, whatever their number (DeltaCE: a 42-piece build with 86

@@ -60,7 +60,10 @@ void ui_band_begin(int y0, int y1) {
 }
 // (a card narrower than the screen: its columns only, half the copying of an F-key menu's opening)
 void ui_band_cols(int x0, int x1) { band_x0 = x0 < 0 ? 0 : x0; band_x1 = x1 > UI_W ? UI_W : x1 < band_x0 ? band_x0 : x1; }
-static void band_copy(unsigned char * d, const unsigned char * s) {
+// (not inlined: inlined into ui_band_load and ui_band_end, CE toolchain v15.0 put the screen's address 0xD40000 in IX,
+// their frame pointer, and restored sp from it: the stack in VRAM, a reset as the start screen faded out. CEmu,
+// OS 5.8.0, personal-1, 2026-12-01; tools/personal/ix_clobbercheck.py refuses such a build)
+static __attribute__((noinline)) void band_copy(unsigned char * d, const unsigned char * s) {
   if (!band_x0 && band_x1 == UI_W) { memcpy(d, s, (band_y1 - band_y0) * UI_W); return; }
   for (int y = band_y0; y < band_y1; ++y, d += UI_W, s += UI_W) memcpy(d + band_x0, s + band_x0, band_x1 - band_x0);
 }
