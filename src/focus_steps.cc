@@ -294,6 +294,12 @@ static int steps_able(const char * s, const char * ans) {
   if (isalpha((unsigned char)*s) && (s[1] == '(' || s[1] == '_') && strchr(ti_seq_names, *s)) return 1; // (a_3 of a recurrence: its terms one by one)
 #endif
   if (starts(s, "implicitdiff(")) return 1;
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+  { // (the Calc 3 menu's tools, steps_c3.inc)
+    static const char * const c3[] = {"impl3(", "chain3(", "dirv(", "dirq(", "dirr(", "dirdg(", "grad3(", "lin3(", "quad3(", "tplane(", "tplanei(", "err3(", "rates3("};
+    for (unsigned k = 0; k < sizeof(c3) / sizeof(*c3); ++k) if (starts(s, c3[k])) return 1;
+  }
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
   { // (M3: vectors, typed or the answer one; their computations and the lines' and curves' forms)
     static const char * const vops[] = {"\xc3\x97", "\xc2\xb7", "proj_", "scal_", "angle(", "pn(", "cross(", "lines(", "tanline(",
@@ -620,6 +626,9 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
     if (eq > 0 && top(s, ',') < 0 && (starts(s, "integrate(") || starts(s, "diff(") || starts(s, "derive(") || starts(s, "int(")
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
         || (v[i].rule >= steps_m3_rule0 && v[i].rule != steps_m3_noalign) // (M3: u x v = det(...), then = i(...)-j(...)+k(...) under it, as on paper)
+#endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+        || v[i].rule >= steps_c3_rule0 // (Calc 3: = under the = above)
 #endif
         )) {
       if (fe >= 0 && eq == eqn && !strncmp(s, P[fe].s, eq)) { // = under the = above

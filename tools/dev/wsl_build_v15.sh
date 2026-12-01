@@ -36,6 +36,9 @@ case "$VARIANT" in
   en-steps-p[01][01][01][01]-v15) P=${VARIANT#en-steps-p}; ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1}" ;; # (3.0's packs: series, vectors, statistics, differential equations)
   en-steps-p[01][01][01][01]-i[0-9]*-v15) P=${VARIANT#en-steps-p}; I=${P#*-i}; I=${I%-v15}; B=0; [ "${I%b}" != "$I" ] && { B=1; I=${I%b}; }
     ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} LTOINL=-$I BARRETT=$B" ;; # (a pack combination with less inlining at the link, -i30: -30; -i20b: and Barrett's reduction only, for it to fit)
+  en-steps-q[01][01][01][01][01]-v15) P=${VARIANT#en-steps-q}; ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} CALC3=${P:4:1}" ;; # (personal edition: a fifth digit, the Calc 3 unit)
+  en-steps-q[01][01][01][01][01]-i[0-9]*-v15) P=${VARIANT#en-steps-q}; I=${P#*-i}; I=${I%-v15}; B=0; [ "${I%b}" != "$I" ] && { B=1; I=${I%b}; }
+    ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} CALC3=${P:4:1} LTOINL=-$I BARRETT=$B" ;;
   en-khicas-v15) ARGS="APPLANG=en KHICAS=1"; export APP_NAME=KhiFlow APP_INFO="KhiCAS + Flow - CAS - GNU GPL" ;; # (its own name in APPS)
   *) echo "unknown variant $VARIANT"; exit 2 ;;
 esac

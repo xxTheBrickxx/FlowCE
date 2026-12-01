@@ -10,8 +10,10 @@ import re
 import sys
 import zipfile
 
-PACKS = ['series', 'vectors', 'stats', 'diffeq']
-DEFAULT = '0011'
+# (personal edition: a fifth pack, calc3, the Calc 3 unit; FlowCE.b84 is DEFAULT's bundle: Calc 3 with
+# differential equations, statistics left out to fit. tools/personal/packs_build.sh names them so.)
+PACKS = ['series', 'vectors', 'stats', 'diffeq', 'calc3']
+DEFAULT = '00011'
 
 
 def code_of(name):

@@ -4184,6 +4184,9 @@ giac::gen steps_app(const giac::gen & g,const char ** msg,const giac::context * 
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
 bool steps_m3_answer(giac::gen & g,const char ** msg,const giac::context * contextptr); // steps.cc (steps_m3.inc)
 #endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+bool steps_c3_answer(giac::gen & g,const char ** msg,const giac::context * contextptr); // steps.cc (steps_c3.inc)
+#endif
 giac::gen steps_series_value(const giac::gen & s,const giac::context * contextptr); // steps.cc
 giac::gen steps_series_answer(const giac::gen & g,const giac::context * contextptr); // steps.cc
 giac::gen steps_fixvar(const giac::gen & g,const giac::context * contextptr); // steps.cc
@@ -4350,6 +4353,11 @@ void answer_before(giac::gen & g,answer_ctx & a,const char * buf,bool focus){
   trace_time("steps_app");
   if (!is_zero(app)) g=app;
   if (a.appmsg) g=0; // (a call it cannot read: its message instead of an answer)
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+  if (!a.appmsg){ // (the Calc 3 menu's tools: impl3(...), chain3(...)... worked out by steps_c3.inc)
+    if (steps_c3_answer(g,&a.appmsg,contextptr) && a.appmsg) g=0;
+  }
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
   if (!a.appmsg){ // (M3: proj_v u, scal_v u, the angle, u = P+N: the steps' own values)
     if (steps_m3_answer(g,&a.appmsg,contextptr) && a.appmsg) g=0;

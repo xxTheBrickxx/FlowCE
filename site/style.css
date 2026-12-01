@@ -20,6 +20,7 @@
   --pk-diffeq: #6741d9;
   --pk-vectors: #d9480f;
   --pk-series: #c2255c;
+  --pk-calc3: #2b8a3e;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -43,6 +44,7 @@
     --pk-diffeq: #b197fc;
     --pk-vectors: #ffa94d;
     --pk-series: #f783ac;
+    --pk-calc3: #69db7c;
     color-scheme: dark;
   }
 }

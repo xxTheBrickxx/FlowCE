@@ -141,3 +141,7 @@ __pycache__/
 
 # the assembled web page (site/build.sh)
 _site/
+tools/personal/.args_*
+
+# personal edition: built and downloaded bundles (tools/personal)
+/releases/

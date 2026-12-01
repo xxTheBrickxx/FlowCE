@@ -70,6 +70,34 @@ static const fm_item m_vec[] = {
   {0, 0, "u=P+N", "Vectors, lines, curves", "u = P + N, lines, tangent lines, arc length", FA_VAPPS},
 };
 #endif
+#ifdef FLOWCE_CALC3
+// the personal edition's Calc 3 unit (Multivariable Calculus Honors, ch. 12, sets 32-38; more > Calc 3):
+// each tool its form (app_form, from AF_C3 on), its call worked out by steps_c3.inc; the related rates'
+// shortcuts fill their relation in (C3_REL), the first one keeps the one typed
+static const fm_item m_c3[] = {
+  {0, 0, "y'", "Implicit: y', z_x z_y, w_x...", 0, 0},
+  {0, 0, "dw/dt", "Chain rule: 1 or 2 parameters", 0, 0},
+  {0, 0, "D_u f", "D_u f along a vector u", 0, 0},
+  {0, 0, "PQ", "D_u f toward a point Q", 0, 0},
+  {0, 0, "\xce\xb8", "D_u f at an angle (radians)", 0, 0},
+  {0, 0, "\xce\xb8", "D_u f at an angle (degrees)", 0, 0},
+  {0, 0, "grad(f)", "Gradient, steepest ascent", 0, 0},
+  {0, 0, "df", "Linear estimate, differential", 0, 0},
+  {0, 0, "f_xy", "2nd partials, quadratic Taylor", 0, 0},
+  {0, 0, "z", "Tangent plane: z = f(x,y)", 0, 0},
+  {0, 0, "F=c", "Tangent plane: F(x,y,z) = c", 0, 0},
+  {0, 0, "abs(df)", "Error: absolute, relative, %", 0, 0},
+  {0, 0, "V'", "Related rates: your formula", 0, 0},
+  {0, 0, "V'", "Rates: cylinder V = \xcf\x80r^2h", 0, 0},
+  {0, 0, "V'", "Rates: cone V = \xcf\x80r^2h/3", 0, 0},
+  {0, 0, "V'", "Rates: frustum of a cone", 0, 0},
+  {0, 0, "P'", "Rates: power P = VI", 0, 0},
+  {0, 0, "P'", "Rates: power P = I^2R", 0, 0},
+  {0, 0, "T'", "Rates: ideal gas PV = nRT", 0, 0},
+};
+static const char * const C3_REL[] = {"V=pi*r^2*h", "V=pi*r^2*h/3", "V=pi*h*(R^2+R*r+r^2)/3", "P=V*I", "P=I^2*R", "P*V=n*R*T"};
+enum { C3_RATES = 12 }; // (m_c3's custom related rates; the shortcuts after it)
+#endif
 #ifdef FLOWCE_STEPS
 // the calculus card's applications (steps.cc): each card shows its integral; a, b left empty: where
 // the curves meet
@@ -111,6 +139,9 @@ static const fm_item m_sym[] = { // what the keypad has no key for, or hides beh
   {"=", 0, 0, 0, 0, 0}, {"<=", 0, 0, 0, 0, 0}, {">=", 0, 0, 0, 0, 0}, {"!=", 0, 0, 0, 0, 0},
 };
 static const fm_item m_more[] = {
+#ifdef FLOWCE_CALC3
+  {0, 0, 0, "Calc 3", "Sets 32-38", FA_C3}, // (the personal edition's unit)
+#endif
   {0, 0, 0, "Graph", "line or answer", FA_GRAPH},
   {0, 0, 0, "All commands", "search", FA_CATALOG},
 #ifndef FLOWCE_TILOOK // (the TI-84 look has the OS's colors only)
@@ -154,6 +185,9 @@ static const fm_menu M_APPS = {2, 2, N(m_apps), m_apps};
 #ifdef FLOWCE_VECTORS
 static const fm_menu M_VEC = {2, 3, N(m_vec), m_vec, 1}; // (three by three, its forms across: the 0 key)
 static const fm_menu M_VAPPS = {0, 1, N(m_vapps), m_vapps}; // (a list, each its form)
+#endif
+#ifdef FLOWCE_CALC3
+static const fm_menu M_C3 = {0, 1, N(m_c3), m_c3}; // (a list, each its form)
 #endif
 #define CALC_MENU {2, 3, N(m_calc), m_calc, 1}
 #else
@@ -1470,10 +1504,15 @@ struct af_field { char role; const char * word, * var, * empty, * hint; }; // em
 // field c of an application: 1 2 its curves, a b its bounds (empty: where the curves meet), c f its
 // curve, A B its bounds, y x its axis (empty: y = 0, x = 0)
 static const af_field & af_field_of(char c) {
-#ifdef FLOWCE_VECTORS
-  static const char codes[] = "12abcfAByxuvLMrpsqdiwSPQE";
+#ifdef FLOWCE_CALC3
+#define C3_CODES "FDKWXTVGHUIRNJOZCYghm"
 #else
-  static const char codes[] = "12abcfAByx";
+#define C3_CODES
+#endif
+#ifdef FLOWCE_VECTORS
+  static const char codes[] = "12abcfAByxuvLMrpsqdiwSPQE" C3_CODES;
+#else
+  static const char codes[] = "12abcfAByx" C3_CODES;
 #endif
   static const af_field F[] = {
     {AF_F, "between", "y", 0, "a curve, in x"},
@@ -1503,22 +1542,59 @@ static const af_field & af_field_of(char c) {
     {AF_G, 0, "Q", 0, "another point: (x,y,z)"},
     {AF_F, "curve", 0, 0, "its equation: 2x+3y=5 or x^2+y^2=9"},
 #endif
+#ifdef FLOWCE_CALC3 // (the Calc 3 forms: C3_CODES' order; a field with an empty meaning is optional)
+    {AF_F, "equation", 0, 0, "x^2+x*y+y^2=7, both sides as given"},
+    {AF_G, "solve for", 0, "auto: y, z or w", "the dependent variable: y, z or w"},
+    {AF_A, "at", 0, "no point", "optional point (x,y,z,w order) or x=1,y=2"},
+    {AF_F, 0, "w", 0, "w in x, y (and z)"},
+    {AF_G, "with", 0, 0, "x=t^2,y=e^t  or  x=r*cos(\xce\xb8),y=r*sin(\xce\xb8)"},
+    {AF_A, "params", 0, "the new names", "t, or s,t"},
+    {AF_B, "at", 0, "keep symbolic", "optional: t=2, or s=1,t=0"},
+    {AF_F, 0, "f", 0, "f in x, y (and z)"},
+    {AF_A, 0, "P", 0, "the point: (3,4) or (1,2,3)"},
+    {AF_B, 0, "u", 0, "the direction vector: (a,b) or (a,b,c)"},
+    {AF_B, "toward", "Q", 0, "the point to aim at: (0,0)"},
+    {AF_B, "radians", "\xce\xb8", 0, "the angle in radians: pi/3"},
+    {AF_B, "degrees", "\xce\xb8", 0, "the angle in degrees: 60"},
+    {AF_B, "nearby", "Q", 0, "the nearby point: (3.01,3.99)"},
+    {AF_B, "nearby", "Q", "none: Q(x,y)", "optional nearby point: (0.1,0.2)"},
+    {AF_B, "errors", 0, 0, "the largest errors: (0.1,0.2)"},
+    {AF_F, "relation", 0, 0, "V=pi*r^2*h, or x^2+y^2=z^2"},
+    {AF_G, "values", 0, 0, "r=3,h=8 (one may be left out)"},
+    {AF_A, "rates", 0, 0, "r'=1/2,h'=-1 (d/dt; the ' in F4)"},
+    {AF_B, "find", 0, 0, "the rate to find: V"},
+    {AF_F, "surface", 0, 0, "F(x,y,z)=c: x^2+y^2+z^2=14"},
+#endif
   };
   return F[strchr(codes, c) - codes];
 }
 // m_apps' order, then (vectors pack) m_vapps' from AF_VEC on
-#ifdef FLOWCE_VECTORS
-enum { AF_VEC = 6 };
-static const char * const AF_SPEC[] = {"12ab", "12aby", "12abx", "cAB", "cABy", "fAB",
-  "uv", "LM", "rp", "rsq", "r", "diw", "rS", "rp", "PQ", "E", "r"};
-static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength(", "surfacearea(", "average(",
-  "pn(", "lines(", "tanline(", "arclen(", "arcparam(", "posvel(", "meets(", "oncurve(", "line2p(", "param(", "domr("};
-#define AF_LABEL(k) ((k) >= AF_VEC ? m_vapps[(k) - AF_VEC].label : m_apps[k].label)
+#ifdef FLOWCE_CALC3 // (the Calc 3 forms, after the others: from AF_C3 on, m_c3's order)
+#define C3_SPEC , "FDK", "WXTV", "GHU", "GHI", "GHR", "GHN", "GH", "GHJ", "GHO", "GH", "mH", "GHZ", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh"
+#define C3_NAME , "impl3(", "chain3(", "dirv(", "dirq(", "dirr(", "dirdg(", "grad3(", "lin3(", "quad3(", "tplane(", "tplanei(", "err3(", \
+  "rates3(", "rates3(", "rates3(", "rates3(", "rates3(", "rates3(", "rates3("
+#define C3_LABEL(k, e) ((k) >= AF_C3 ? m_c3[(k) - AF_C3].label : (e))
 #else
-enum { AF_VEC = 99 };
-static const char * const AF_SPEC[6] = {"12ab", "12aby", "12abx", "cAB", "cABy", "fAB"};
-static const char * const AF_NAME[6] = {"area(", "volume(", "volume(", "arclength(", "surfacearea(", "average("};
-#define AF_LABEL(k) (m_apps[k].label)
+#define C3_SPEC
+#define C3_NAME
+#define C3_LABEL(k, e) (e)
+#endif
+#ifdef FLOWCE_VECTORS
+enum { AF_VEC = 6, AF_C3 = 17 };
+static const char * const AF_SPEC[] = {"12ab", "12aby", "12abx", "cAB", "cABy", "fAB",
+  "uv", "LM", "rp", "rsq", "r", "diw", "rS", "rp", "PQ", "E", "r" C3_SPEC};
+static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength(", "surfacearea(", "average(",
+  "pn(", "lines(", "tanline(", "arclen(", "arcparam(", "posvel(", "meets(", "oncurve(", "line2p(", "param(", "domr(" C3_NAME};
+#define AF_LABEL(k) C3_LABEL(k, (k) >= AF_VEC ? m_vapps[(k) - AF_VEC].label : m_apps[k].label)
+#else
+#ifdef FLOWCE_CALC3
+enum { AF_VEC = 99, AF_C3 = 6 };
+#else
+enum { AF_VEC = 99, AF_C3 = 99 };
+#endif
+static const char * const AF_SPEC[] = {"12ab", "12aby", "12abx", "cAB", "cABy", "fAB" C3_SPEC};
+static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength(", "surfacearea(", "average(" C3_NAME};
+#define AF_LABEL(k) C3_LABEL(k, m_apps[k].label)
 #endif
 
 // application k's call from its fields; 0 (*bad: the field to fill first, af_err why) if one is missing
@@ -1528,13 +1604,32 @@ static const char * af_call(int k, int * bad) {
   const bool a = af_val[AF_A][0], b = af_val[AF_B][0];
   for (int i = 0; sp[i]; ++i) { // needed, or a bound without the other
     const af_field & f = af_field_of(sp[i]);
-    if (!af_val[f.role][0] && (!f.empty || (k < AF_VEC && ((f.role == AF_A && b) || (f.role == AF_B && a))))) { // (a vectors' form: an optional box is optional alone)
+    if (!af_val[f.role][0] && (!f.empty || (k < AF_VEC && k < AF_C3 && ((f.role == AF_A && b) || (f.role == AF_B && a))))) { // (a vectors' or Calc 3 form: an optional box is optional alone)
       *bad = i;
       af_err = f.empty ? "this one too, or neither" : "fill this in first";
       return 0;
     }
   }
   strcpy(c, AF_NAME[k]);
+#ifdef FLOWCE_CALC3
+  if (k >= AF_C3) for (int i = 0;; ++i) { // (each field one argument: a point (3,4) as [3,4], a list x=1,y=2 as [x=1,y=2]; empty: 0)
+    if (!sp[i]) { strcat(c, ")"); return c; }
+    const char * v = af_val[af_field_of(sp[i]).role];
+    const int n = strlen(v);
+    if (i) strcat(c, ",");
+    if (!n) { strcat(c, "0"); continue; }
+    int d = 0, top = 0, wrap = v[0] == '('; // (a comma outside any parentheses; the first ( closed at the end only)
+    for (int j = 0; j < n; ++j) {
+      d += v[j] == '(' || v[j] == '[' ? 1 : v[j] == ')' || v[j] == ']' ? -1 : 0;
+      if (d == 0 && v[j] == ',') top = 1;
+      if (d == 0 && j < n - 1) wrap = 0;
+    }
+    char * e = c + strlen(c);
+    if (wrap && strchr(v, ',')) { strcat(c, v); e[0] = '['; e[n - 1] = ']'; }
+    else if (top) { strcat(c, "["); strcat(c, v); strcat(c, "]"); }
+    else strcat(c, v);
+  }
+#endif
 #ifdef FLOWCE_VECTORS
   if (k >= AF_VEC) for (int i = 0;; ++i) {
     if (!sp[i]) { strcat(c, ")"); return c; } // (a point typed (4,0,-3): [4,0,-3]; an empty optional box: 0)
@@ -1683,6 +1778,9 @@ static const char * app_form(int k, int oy) {
   af_last = (signed char)k;
   if (focus_form_line && *focus_form_line && strlen(focus_form_line) < AF_W) strcpy(af_val[AF_F], focus_form_line);
   focus_form_line = 0;
+#ifdef FLOWCE_CALC3
+  if (k > AF_C3 + C3_RATES) strcpy(af_val[AF_F], C3_REL[k - AF_C3 - C3_RATES - 1]); // (a related rates shortcut: its relation)
+#endif
   const char * sp = AF_SPEC[k];
   const int n = strlen(sp);
   int caret[5];
@@ -1842,11 +1940,14 @@ static void theme_card(int id, int oy) {
   }
 }
 
-static signed char pop_last[6], sub_last[3]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
+static signed char pop_last[6], sub_last[4]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
 static int sub_slot(const fm_menu * sub) {
 #ifdef FLOWCE_VECTORS
   if (sub == &M_VEC) return 1;
   if (sub == &M_VAPPS) return 2;
+#endif
+#ifdef FLOWCE_CALC3
+  if (sub == &M_C3) return 3;
 #endif
   return 0;
 }
@@ -1869,10 +1970,10 @@ int focus_popover(int key, const char ** text, int * back) {
       else { *text = it.text; *back = it.back; res = FA_INSERT; }
     }
 #ifdef FLOWCE_STEPS
-    if ((sub == &M_APPS || ss == 2) && r >= 0) { // an application: its form in the card's place; closed, the
+    if ((sub == &M_APPS || ss == 2 || ss == 3) && r >= 0) { // an application: its form in the card's place; closed, the
       drop_pl();                  // applications' card again
       af_tab = (signed char)id;
-      if ((*text = app_form(ss == 2 ? AF_VEC + r : r, py))) {
+      if ((*text = app_form(ss == 3 ? AF_C3 + r : ss == 2 ? AF_VEC + r : r, py))) {
         close_card(0, 1);
         return FA_RUN;
       }
@@ -1881,13 +1982,16 @@ int focus_popover(int key, const char ** text, int * back) {
       if (py > fy) focus_repaint(fy - 2, py);
       continue;
     }
-    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
+    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
       const int oy = py;  // strip the calculus card showed above it is repainted (the stage under
       drop_pl();        // it all was, 0.2 s: keys typed meanwhile were lost)
 #ifdef FLOWCE_VECTORS
       sub = res == FA_VEC ? &M_VEC : res == FA_VAPPS ? &M_VAPPS : &M_APPS;
 #else
       sub = &M_APPS;
+#endif
+#ifdef FLOWCE_CALC3
+      if (res == FA_C3) sub = &M_C3;
 #endif
       geometry(id, *sub);
       if (py > oy) focus_repaint(oy - 2, py);

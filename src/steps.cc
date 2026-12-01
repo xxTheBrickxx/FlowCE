@@ -55,6 +55,9 @@ enum {
   R_CSAME, R_CPARD, R_CNEED, R_CDER, R_CEVAL, R_CLINE, R_CARC, R_CLIM, R_CSO, R_CAP1, R_CAP2, R_CAP3, R_CAPY, R_CAPN,
   R_CINTG, R_CIC, R_CSUBS, R_CPTS, R_CCOMP, R_CALL, R_CNONE, R_CRNG, R_CNOCUT, R_CPART, R_PLET, R_PPUT, R_PSOLV, R_PELL, R_PCS, R_PEVERY, R_PNOT, R_PSIGN, R_DCOND, R_DSOLV, R_DOUT, R_FEQ, R_FSOLV, R_FEX, R_VLN,
 #endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+  R_C3ONE, R_C3L, R_C3IFORM, R_C3PART, R_C3PUT, R_C3ON, R_C3OFF, R_C3DEN0, R_C3AT, R_C3GIVEN, R_C3DX, R_C3CHF, R_C3TERMS, R_C3SUBX, R_C3SIMP, R_C3GRAD, R_C3GAT, R_C3VEC, R_C3PQ, R_C3SAME, R_C3DEG, R_C3ANG, R_C3VZ, R_C3UNIT, R_C3DOT, R_C3MAG, R_C3CRIT, R_C3UP, R_C3DOWN, R_C3NOCH, R_C3NOCH3, R_C3F0, R_C3INC, R_C3DF, R_C3LIN, R_C3NOACT, R_C3ACT, R_C3SEC, R_C3Q2, R_C3QAT, R_C3ACT2, R_C3TPE, R_C3NORM, R_C3TPI, R_C3SIGN, R_C3WORST, R_C3REL0, R_C3REL, R_C3PCT, R_C3DT, R_C3CONST, R_C3MISS, R_C3MISS2, R_C3PUTV, R_C3SOLR, R_C3NO,
+#endif
   R_NRULES
 };
 struct rule_t { const char * title; const char * formula; unsigned char tpl; }; // (a rule: its title, its formula or 0, its template)
@@ -546,6 +549,64 @@ static const rule_t RULES[]={
   {SP("Solve"),0,T_A},
   {SP("Pick values: an example"),0,T_A},
   {SP(""),0,T_A},
+#endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC // (the personal edition's Calc 3 unit: steps_c3.inc)
+  {SP("Move everything to one side: F = 0"),0,T_A},
+  {SP(""),0,T_A},
+  {SP("The formula: the dependent variable's partial in the denominator"),0,T_A},
+  {SP("Partial derivatives: the other variables held constant"),0,T_A},
+  {SP("Put the partials in"),0,T_A},
+  {SP("Check the point: it satisfies the equation"),0,T_A},
+  {SP("The point does not satisfy the equation"),0,T_A},
+  {SP("The denominator is 0 at the point: no derivative there"),0,T_A},
+  {SP("At the point: the values in"),0,T_A},
+  {SP("Given"),0,T_A},
+  {SP("Derivatives of the intermediate variables"),0,T_A},
+  {SP("Chain rule: one term per intermediate variable"),0,T_A},
+  {SP("Each term, before simplifying"),0,T_A},
+  {SP("Write everything in terms of the parameters"),0,T_A},
+  {SP("Simplify"),0,T_A},
+  {SP("The gradient: the partial derivatives"),0,T_A},
+  {SP("The gradient at the point"),0,T_A},
+  {SP("The direction vector"),0,T_A},
+  {SP("The direction from P toward Q: v = Q - P"),0,T_A},
+  {SP("P and Q are the same point: no direction"),0,T_A},
+  {SP("Degrees to radians"),0,T_A},
+  {SP("The unit vector at the angle"),0,T_A},
+  {SP("The zero vector: no direction"),0,T_A},
+  {SP("Normalize: divide by the length"),0,T_A},
+  {SP("Directional derivative: D_u f = grad f · u"),0,T_A},
+  {SP("The maximum rate of change: |grad f|"),0,T_A},
+  {SP("grad f = 0: the maximum rate is 0, no unique steepest direction"),0,T_A},
+  {SP("Steepest ascent: u = grad f / |grad f|, rate |grad f|"),0,T_A},
+  {SP("Steepest descent: -u, rate -|grad f|"),0,T_A},
+  {SP("No change: the directions perpendicular to grad f"),0,T_A},
+  {SP("No change: any unit u perpendicular to grad f, e.g."),0,T_A},
+  {SP("The value at the base point, and the partials there"),0,T_A},
+  {SP("The increments: dx = x1 - x0"),0,T_A},
+  {SP("The differential (a signed change, to first order)"),0,T_A},
+  {SP("The linear estimate: f(Q) ≈ f(P) + df"),0,T_A},
+  {SP("f is not defined at Q: no actual change"),0,T_A},
+  {SP("The actual change, for comparison"),0,T_A},
+  {SP("Second partials (the mixed ones agree)"),0,T_A},
+  {SP("Quadratic Taylor approximation"),0,T_A},
+  {SP("Its value at Q, and the linear estimate"),0,T_A},
+  {SP("The actual value"),0,T_A},
+  {SP("Tangent plane: z = f(a,b) + f_x (x-a) + f_y (y-b)"),0,T_A},
+  {SP("The normal vector: grad F at the point"),0,T_A},
+  {SP("Tangent plane: grad F(P) · (X - P) = 0"),0,T_A},
+  {SP("A signed change: its terms can cancel"),0,T_A},
+  {SP("Worst-case error: every term at its largest"),0,T_A},
+  {SP("f = 0 at the point: no relative error"),0,T_A},
+  {SP("Relative error: |df| / |f|"),0,T_A},
+  {SP("Percent error"),0,T_A},
+  {SP("Differentiate with respect to t, before the values"),0,T_A},
+  {SP("No rate given: held constant"),0,T_A},
+  {SP("The missing value, from the relation"),0,T_A},
+  {SP("The missing value: the first positive one"),0,T_A},
+  {SP("Put in the values and the known rates"),0,T_A},
+  {SP("Solve for the unknown rate"),0,T_A},
+  {SP("No answer"),0,T_A},
 #endif
 };
 static_assert(sizeof(RULES)/sizeof(RULES[0])==R_NRULES,"RULES[] and the R_* enum must stay aligned");
@@ -4462,8 +4523,14 @@ static NOINL bool dsubst(const gen & g,gen & F,gen & x,gen & n,gen & a); // (bel
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
 static NOINL gen m3_problem(const gen & input); // (steps_m3.inc)
 #endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+static NOINL gen c3_problem(const gen & input); // (steps_c3.inc)
+#endif
 gen steps_problem(const gen & input0,GIAC_CONTEXT){
   const gen input=steps_fixvar(input0,contextptr);
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+  { ctx_=contextptr; const gen h=c3_problem(input); if (!is_zero(h)) return h; }
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
   { ctx_=contextptr; gen x(identificateur("x")); gen * ov=var_; var_=&x; const gen h=m3_problem(input); var_=ov; if (!is_zero(h)) return h; } // (u x v, proj_v u as the course writes them)
 #endif
@@ -7001,6 +7068,10 @@ int steps_user_series(const char * s,GIAC_CONTEXT){
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
 const int steps_m3_rule0=R_VGIVEN,steps_m3_noalign=R_VLN;
 #endif
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+#include "steps_c3.inc"
+const int steps_c3_rule0=R_C3ONE;
+#endif
 bool steps_of(const gen & input_,std::vector<step_t> & out,GIAC_CONTEXT){
   const gen input=steps_fixvar(input_,contextptr); // (lim of n^2/3^n typed in the x template)
   static gen * in0; // the input as the steps take it (in_ points to it; no static constructor in the app)
@@ -7008,6 +7079,9 @@ bool steps_of(const gen & input_,std::vector<step_t> & out,GIAC_CONTEXT){
   gen x(identificateur("x"));
   ctx_=contextptr; out_=&out; depth_=0; nsub_=0; var_=&x; in_=in0; gen la_home=plus_inf; la_=&la_home; ldir_=0; // (no limit point left from a call before: la_ pointed at a gone local)
   steps_methods=0; steps_method_name=""; rel_=0;
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+  if (c3_steps(input)){ *in0=input; return !out.empty(); } // (Calc 3: the menu's tools, steps_c3.inc)
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
   if (m3_steps(input)){ *in0=input; return !out.empty(); } // (vectors: u x v, proj_v u, |u|, u+3v)
 #endif

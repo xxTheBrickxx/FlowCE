@@ -32,6 +32,9 @@ bool steps_answer(const std::vector<step_t> & v, giac::gen & r);
 // factor and cancel): steps_of takes method steps_method (0: the usual one, counted modulo theirs)
 // and sets steps_methods (their number, 0 or 1: one way) and steps_method_name (the one taken)
 extern int steps_method, steps_methods;
+#if defined FLOWCE_CALC3 || defined HOSTGIAC
+extern const int steps_c3_rule0; // (the Calc 3 unit's rules: from this one on, steps_c3.inc)
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
 extern const int steps_m3_rule0, steps_m3_noalign; // (the vectors' rules: from this one on; a line not aligned)
 #endif

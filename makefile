@@ -56,6 +56,9 @@ endif
 #   VECTORS=1  vectors and space curves: dot, cross, projections, lines, curves, arc length (FLOWCE_VECTORS)
 #   STATS=1    statistics and probability (WITH_STATS)
 #   DIFFEQ=1   differential equations: desolve, Laplace (WITH_DESOLVE, WITH_LAPLACE)
+# The personal edition's units (tools/personal, CLAUDE.md), each a pack too, 0 by default:
+#   CALC3=1    Multivariable Calculus Honors, ch. 12, sets 32-38: more > Calc 3 (FLOWCE_CALC3, src/steps_c3.inc)
+CALC3 ?= 0
 SERIES ?= 1
 VECTORS ?= 1
 STATS ?= 1
@@ -72,6 +75,9 @@ ifeq ($(STEPS),1)
     endif
     ifneq ($(DIFFEQ),1)
         FEATURE_DEFS := $(filter-out -DWITH_DESOLVE -DWITH_LAPLACE,$(FEATURE_DEFS))
+    endif
+    ifeq ($(CALC3),1)
+        FEATURE_DEFS += -DFLOWCE_CALC3
     endif
 endif
 

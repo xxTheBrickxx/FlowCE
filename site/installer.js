@@ -31,8 +31,8 @@ let build = 'normal';     // the version picked
 // each combination that fits in an app (43 flash pages), by its code: a digit for each pack of
 // packs.packs, 1 in ('0011': statistics and differential equations, FlowCE.b84). Without that file
 // (a site from before 3.0), FlowCE.b84 alone and no customizer.
-const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations' };
-const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations' };
+const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38' }; // (calc3: the personal edition's unit)
+const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3' };
 let packs = null;         // packs.json: { packs: ['series', 'vectors', 'stats', 'diffeq'], default: '0011', max, builds: { code: { file, size } } }
 let code = null;          // the combination picked
 let picked = [];          // its packs, in the order they were turned on (one that doesn't fit: the oldest go first)
