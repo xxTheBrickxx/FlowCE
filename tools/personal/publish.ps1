@@ -14,6 +14,12 @@ Set-Location $Repo
 function Fail($m) { Write-Host "STOPPED: $m" -ForegroundColor Red; exit 1 }
 function Run($exe, [string[]]$a) { & $exe @a; if ($LASTEXITCODE -ne 0) { Fail "$exe $($a -join ' ') failed ($LASTEXITCODE)" } }
 
+# this window's PATH may predate Git's or gh's install: the saved PATH, then Git's usual places
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
+foreach ($g in @("$env:ProgramFiles\Git\cmd", "$env:LOCALAPPDATA\Programs\Git\cmd", "$env:LOCALAPPDATA\hermes\git\cmd")) {
+  if (-not (Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path "$g\git.exe")) { $env:Path = "$g;$env:Path" }
+}
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail "git not found: install Git for Windows (winget install Git.Git), then run this again" }
 if (-not (Test-Path "_site\files\FlowCE.b84")) { Fail "no _site: build the page first (tools/personal/site_build.sh $Release)" }
 if (-not (Test-Path "releases\$Release\FlowCE.b84")) { Fail "no releases\$Release (tools/personal/packs_build.sh $Release)" }
 & python tools\personal\verify_bundle.py _site\files\FlowCE.b84 --expect calc3
@@ -29,7 +35,12 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail "gh not found after install: open a new PowerShell and run this again" }
 }
 gh auth status 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { Write-Host "Sign in to GitHub in the browser:"; Run gh @('auth', 'login', '--web', '--hostname', 'github.com', '--git-protocol', 'https') }
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "Sign in to GitHub in the browser:"
+  gh auth login --web --hostname github.com --git-protocol https
+  gh auth status 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) { Fail "GitHub sign-in did not complete" } # (its git step may fail alone: setup-git below)
+}
 Run gh @('auth', 'setup-git')
 $Owner = (gh api user --jq .login).Trim()
 if (-not $Owner) { Fail "could not read your GitHub login" }
