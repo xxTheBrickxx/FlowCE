@@ -280,7 +280,7 @@ static signed char PLV[60];
 // The fixed menus' previews (the F-keys' cards, the applications'), kept once laid out: laying them
 // out again took a third of the calculus card's opening. Given back when the heap runs out.
 struct kept { mi_layout * L; short w, h; signed char lv[16]; };
-enum { NKEPT = 9 }; // (the six tabs' cards; the applications', the vectors' card, its forms)
+enum { NKEPT = 10 }; // (the six tabs' cards; the applications', the vectors' card, its forms; the Calc 3 list: sub_slot 3, KP[9])
 static kept * KP[NKEPT];
 static void drop_pl() { // PL let go (kept ones stay)
   for (int c = 0; c < NKEPT; ++c) if (PL && KP[c] && PL == KP[c]->L) { PL = 0; return; }

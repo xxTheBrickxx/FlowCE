@@ -11,6 +11,79 @@
 #include <stdlib.h>
 #include <math.h>
 #include <stdio.h>
+#if __clang_major__ >= 22 // (the CE nightly of 2026-11, clang 22: <math.h> no longer brings <cmath>, which a later
+// include would then read under the rename; and some C names are only global: all included now, from ::)
+#include <cstdlib>
+#include <cmath>
+#include <cstdio>
+namespace ustl {
+using ::FILE; using ::_Exit; using ::abort; using ::abs; using ::acos;
+using ::acosf; using ::acosh; using ::acoshf; using ::acoshl;
+using ::acosl; using ::asin; using ::asinf; using ::asinh; using ::asinhf;
+using ::asinhl; using ::asinl; using ::asprintf; using ::at_quick_exit;
+using ::atan; using ::atan2; using ::atan2f; using ::atan2l; using ::atanf;
+using ::atanh; using ::atanhf; using ::atanhl; using ::atanl;
+using ::atexit; using ::atof; using ::atoi; using ::atol; using ::atoll;
+using ::bsearch; using ::calloc; using ::cbrt; using ::cbrtf;
+using ::cbrtl; using ::ceil; using ::ceilf; using ::ceill;
+using ::clearerr; using ::copysign; using ::copysignf; using ::copysignl;
+using ::cos; using ::cosf; using ::cosh; using ::coshf; using ::coshl;
+using ::cosl; using ::cospi; using ::cospif; using ::cospil; using ::div;
+using ::double_t; using ::erf; using ::erfc; using ::erfcf; using ::erfcl;
+using ::erff; using ::erfl; using ::exit; using ::exp; using ::exp2;
+using ::exp2f; using ::exp2l; using ::expf; using ::expl; using ::expm1;
+using ::expm1f; using ::expm1l; using ::fabs; using ::fabsf; using ::fabsl;
+using ::fclose; using ::fdim; using ::fdimf; using ::fdiml; using ::feof;
+using ::ferror; using ::fflush; using ::fgetc; using ::fgets;
+using ::float_t; using ::floor; using ::floorf; using ::floorl;
+using ::fma; using ::fmaf; using ::fmal; using ::fmax; using ::fmaxf;
+using ::fmaxl; using ::fmin; using ::fminf; using ::fminl; using ::fmod;
+using ::fmodf; using ::fmodl; using ::fopen; using ::fpclassify;
+using ::fprintf; using ::fputc; using ::fputs; using ::fread; using ::free;
+using ::freopen; using ::frexp; using ::frexpf; using ::frexpl;
+using ::fseek; using ::ftell; using ::fwrite; using ::getc;
+using ::getchar; using ::hypot; using ::hypotf; using ::hypotl;
+using ::i48abs; using ::i48div; using ::ilogb; using ::ilogbf;
+using ::ilogbl; using ::isfinite; using ::isgreater; using ::isgreaterequal;
+using ::isinf; using ::isless; using ::islessequal; using ::islessgreater;
+using ::isnan; using ::isnormal; using ::issignaling; using ::issubnormal;
+using ::isunordered; using ::iszero; using ::labs; using ::ldexp;
+using ::ldexpf; using ::ldexpl; using ::ldiv; using ::lgamma;
+using ::lgammaf; using ::lgammal; using ::llabs; using ::lldiv;
+using ::llrint; using ::llrintf; using ::llrintl; using ::llround;
+using ::llroundf; using ::llroundl; using ::log; using ::log10;
+using ::log10f; using ::log10l; using ::log1p; using ::log1pf;
+using ::log1pl; using ::log2; using ::log2f; using ::log2l; using ::logb;
+using ::logbf; using ::logbl; using ::logf; using ::logl; using ::lrint;
+using ::lrintf; using ::lrintl; using ::lround; using ::lroundf;
+using ::lroundl; using ::malloc; using ::modf; using ::modff;
+using ::modfl; using ::nan; using ::nanf; using ::nanl; using ::nearbyint;
+using ::nearbyintf; using ::nearbyintl; using ::nextafter; using ::nextafterf;
+using ::nextafterl; using ::nextdown; using ::nextdownf; using ::nextdownl;
+using ::nexttoward; using ::nexttowardf; using ::nexttowardl; using ::nextup;
+using ::nextupf; using ::nextupl; using ::on_exit; using ::perror;
+using ::pow; using ::powf; using ::powl; using ::printf; using ::putc;
+using ::putchar; using ::puts; using ::qsort; using ::quick_exit;
+using ::rand; using ::realloc; using ::remainder; using ::remainderf;
+using ::remainderl; using ::remove; using ::remquo; using ::remquof;
+using ::remquol; using ::rename; using ::rewind; using ::rint;
+using ::rintf; using ::rintl; using ::round; using ::roundeven;
+using ::roundevenf; using ::roundevenl; using ::roundf; using ::roundl;
+using ::scalbln; using ::scalblnf; using ::scalblnl; using ::scalbn;
+using ::scalbnf; using ::scalbnl; using ::signbit; using ::sin;
+using ::sinf; using ::sinh; using ::sinhf; using ::sinhl; using ::sinl;
+using ::sinpi; using ::sinpif; using ::sinpil; using ::size_t;
+using ::snprintf; using ::sprintf; using ::sqrt; using ::sqrtf;
+using ::sqrtl; using ::srand; using ::sscanf; using ::strtod;
+using ::strtof; using ::strtol; using ::strtold; using ::strtoll;
+using ::strtoul; using ::strtoull; using ::tan; using ::tanf; using ::tanh;
+using ::tanhf; using ::tanhl; using ::tanl; using ::tanpi; using ::tanpif;
+using ::tanpil; using ::tgamma; using ::tgammaf; using ::tgammal;
+using ::trunc; using ::truncf; using ::truncl; using ::ungetc;
+using ::vasprintf; using ::vfprintf; using ::vprintf; using ::vsnprintf;
+using ::vsprintf; using ::vsscanf;
+}
+#else
 namespace ustl {
 using ::std::FILE; using ::std::_Exit; using ::std::abort; using ::std::abs; using ::std::acos;
 using ::std::acosf; using ::std::acosh; using ::std::acoshf; using ::std::acoshl;
@@ -78,4 +151,5 @@ using ::std::trunc; using ::std::truncf; using ::std::truncl; using ::std::unget
 using ::std::vasprintf; using ::std::vfprintf; using ::std::vprintf; using ::std::vsnprintf;
 using ::std::vsprintf; using ::std::vsscanf;
 }
+#endif
 #endif
