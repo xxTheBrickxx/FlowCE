@@ -1,0 +1,61 @@
+{
+ "packs": [
+  "series",
+  "vectors",
+  "stats",
+  "diffeq",
+  "calc3"
+ ],
+ "default": "00011",
+ "max": 2818045,
+ "builds": {
+  "00001": {
+   "file": "FlowCE-calc3.b84",
+   "size": 2754215
+  },
+  "00000": {
+   "file": "FlowCE-core.b84",
+   "size": 2686471
+  },
+  "00010": {
+   "file": "FlowCE-diffeq.b84",
+   "size": 2753303
+  },
+  "10000": {
+   "file": "FlowCE-series.b84",
+   "size": 2813191
+  },
+  "00101": {
+   "file": "FlowCE-stats-calc3.b84",
+   "size": 2815607
+  },
+  "00110": {
+   "file": "FlowCE-stats-diffeq.b84",
+   "size": 2813767
+  },
+  "00100": {
+   "file": "FlowCE-stats.b84",
+   "size": 2746919
+  },
+  "01001": {
+   "file": "FlowCE-vectors-calc3.b84",
+   "size": 2817543
+  },
+  "01010": {
+   "file": "FlowCE-vectors-diffeq.b84",
+   "size": 2817767
+  },
+  "01100": {
+   "file": "FlowCE-vectors-stats.b84",
+   "size": 2817783
+  },
+  "01000": {
+   "file": "FlowCE-vectors.b84",
+   "size": 2780855
+  },
+  "00011": {
+   "file": "FlowCE.b84",
+   "size": 2798535
+  }
+ }
+}
