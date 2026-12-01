@@ -49,7 +49,7 @@ Write-Host "Fork: $Url   Page: $Page"
 
 # 2. the fork, main pushed
 gh repo view $Slug --json name 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) { Run gh @('repo', 'fork', 'tommyb3ll/FlowCE', '--clone=false', '--remote=false'); Start-Sleep -Seconds 5 }
+if ($LASTEXITCODE -ne 0) { Run gh @('repo', 'fork', 'tommyb3ll/FlowCE', '--clone=false', '--default-branch-only'); Start-Sleep -Seconds 5 }
 $remotes = git remote
 if ($remotes -notcontains 'origin') { Run git @('remote', 'add', 'origin', "$Url.git") } else { Run git @('remote', 'set-url', 'origin', "$Url.git") }
 Run git @('push', 'origin', 'main:main')
