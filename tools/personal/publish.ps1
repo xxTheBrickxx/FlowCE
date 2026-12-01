@@ -75,7 +75,7 @@ else { gh api -X PUT "repos/$Slug/pages" -f 'source[branch]=gh-pages' -f 'source
 # 4. the release (its bundles; earlier releases are kept)
 gh release view $Release --repo $Slug 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
-  $files = Get-ChildItem "releases\$Release\*.b84" | ForEach-Object { $_.FullName }
+  $files = Get-ChildItem "_site\files\*.b84" | ForEach-Object { $_.FullName } # (the page's own bytes: the tested files)
   $notes = "Personal edition of FlowCE: adds more > Calc 3 > Sets 32-38. FlowCE.b84 = Calc 3 + Differential equations. Install from $Page"
   Run git @('tag', '-f', $Release)
   Run git @('push', '-f', 'origin', "refs/tags/$Release")
@@ -83,10 +83,17 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 5. the live page's download
-Write-Host "Waiting for GitHub Pages..."
+$want = (Get-FileHash "_site\files\FlowCE.b84" -Algorithm SHA256).Hash
+Write-Host "Waiting for GitHub Pages to serve FlowCE.b84 with SHA-256 $want ..."
+$tmp = Join-Path $env:TEMP "flowce-served.b84"
 for ($i = 0; $i -lt 30; $i++) {
   Start-Sleep -Seconds 20
-  & python tools\personal\verify_bundle.py "$($Page)files/FlowCE.b84" --expect calc3
-  if ($LASTEXITCODE -eq 0) { Write-Host "LIVE: $Page  (bookmark this page on the Chromebook)" -ForegroundColor Green; exit 0 }
+  try { Invoke-WebRequest -UseBasicParsing -Uri "$($Page)files/FlowCE.b84?nocache=$(Get-Random)" -OutFile $tmp -Headers @{ 'Cache-Control' = 'no-cache' } } catch { continue }
+  $got = (Get-FileHash $tmp -Algorithm SHA256).Hash
+  Write-Host "  served: $got"
+  if ($got -eq $want) {
+    & python tools\personal\verify_bundle.py $tmp --expect calc3
+    Write-Host "LIVE: $Page serves the tested FlowCE.b84 (SHA-256 $want)" -ForegroundColor Green; exit 0
+  }
 }
-Fail "the page did not serve the Calc 3 build within 10 minutes: check $Url/settings/pages"
+Fail "the page did not serve the tested FlowCE.b84 within 10 minutes: check $Url/settings/pages"
