@@ -1885,12 +1885,13 @@ static const char * app_form(int k, int oy) {
   if (k != af_last) af_val[AF_X][0] = 0;
   af_last = (signed char)k;
 #ifdef FLOWCE_CALC3
+  for (const char * c = AF_SPEC[k]; *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept).
+    const int r = af_field_of(*c).role;          // Between upstream's forms, as upstream (area, then the region's
+    const char p = af_kind[r];                   // volume); a Calc 3 field never shows in theirs, nor theirs in ours
+    if (p && (k >= AF_C3 ? p != *c : strchr(C3_CODES, p) != 0)) af_val[r][0] = 0;
+    af_kind[r] = *c;
+  }
   if (k >= AF_C3) {
-    for (const char * c = AF_SPEC[k]; *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept)
-      const int r = af_field_of(*c).role;
-      if (af_kind[r] && af_kind[r] != *c) af_val[r][0] = 0;
-      af_kind[r] = *c;
-    }
     for (const char * f = af_pre; f && *f;) { // the variation's fields
       const char * x = strchr(f, '\n');
       const int n = x ? int(x - f) : (int)strlen(f), r = *f - '0';

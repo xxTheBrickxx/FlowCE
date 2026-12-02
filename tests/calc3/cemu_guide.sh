@@ -42,4 +42,7 @@ $E $ST/$T-q9.ce $T-s4 $GUIDE key:6 run:2500 key:2 run:2500 key:1 run:2500 shot:0
   $GUIDE key:6 run:2500 shot:09_rates_kinds key:clear run:2500 shot:10_up_guide key:clear run:2500 shot:11_up_calc3 key:clear run:2500 \
   shot:12_closed save:$ST/$T-s4.ce
 $E $ST/$T-s4.ce $T-s5 key:2nd run:200 key:mode run:4000 shot:01_quit key:clear run:500 key:apps run:1500 key:2 run:16000 wake run:2000 wake \
-  shot:02_relaunch $GUIDE shot:03_guide_again
+  shot:02_relaunch $GUIDE shot:03_guide_again key:clear run:2500 key:clear run:2500 save:$ST/$T-s5.ce
+# upstream's own forms after Calc 3 (shared field slots): calculus > Applications > Area between curves, empty, y=x and y=x^2: 1/6
+$E $ST/$T-s5.ce $T-s6 key:f2 run:2500 key:0 run:2500 key:1 run:2500 shot:01_area_form_empty "type:x" key:enter run:800 "type:x^2" \
+  key:enter run:800 key:enter run:800 key:enter run:30000 wake shot:02_area_one_sixth
