@@ -136,7 +136,7 @@ static const c3pre C3PRE[] = {
 #define R_(pv, label) {0, 0, pv, label, 0, 0}
 static const fm_item c3n0[] = { R_("p", "Collisions and momentum..."), R_("f'", "Physics Math Tools...") };
 static const fm_item c3n1[] = { R_("v'", "It bounces or hits a surface..."), R_("F(t)", "I have a force graph or F(t)..."),
-  R_("v", "They stick together..."), R_("v'", "They bounce apart (in a line)..."), R_("\xce\xb8", "They collide at an angle..."),
+  R_("v", "They stick together..."), R_("v'", "They bounce apart (in a line)..."), R_("x,y", "They collide at an angle..."),
   R_("0", "Explodes, recoils, pushes apart..."), R_("1,2", "It happens in stages..."), R_("?", "Which is bigger? Concepts...") };
 static const fm_item c3n2[] = { R_("+up", "Hits a floor (up +)..."), R_("+R", "Hits a wall, puck reverses..."),
   R_("h", "Dropped from a height..."), R_("v_f", "Forces given: velocity after") };
@@ -1722,7 +1722,8 @@ static char af_title_[48]; // (the Physics form's title: its row, its axis)
 int steps_ph_check_ui(const char * call, const char ** msg); // steps_ph.inc (the app's context)
 const char * steps_ph_part(int k, int part);
 af_field ph_fld_[5];
-static char ph_str[5][4][52], ph_spec[6], ph_name[5][12], ph_cur[5][12];
+static char ph_str[5][4][52], ph_spec[6], ph_name[5][16], ph_cur[5][16];
+static signed char ph_fnode; // (the list the problem was picked in: a value is kept within it)
 static signed char ph_row; // (the problem open: PH[] row, 1-based)
 static void ph_fields(int row) {
   const char * f = steps_ph_part(row, 1);
@@ -1737,7 +1738,8 @@ static void ph_fields(int row) {
     }
     if (*f == ';') ++f;
     const char * nm = part[0][0] && strchr("^#@$", part[0][0]) ? part[0] + 1 : part[0];
-    strncpy(ph_cur[n], nm, 11); ph_cur[n][11] = 0;
+    ph_cur[n][0] = (char)('A' + ph_fnode); ph_cur[n][1] = part[0][0]; // (its list, its type, its name: kept only for the same)
+    strncpy(ph_cur[n] + 2, nm, 13); ph_cur[n][15] = 0;
     strcpy(ph_str[n][0], part[1]); strcpy(ph_str[n][1], part[2]); strcpy(ph_str[n][3], part[4]);
     if (part[3][0]) { strcpy(ph_str[n][2], "empty: "); strncat(ph_str[n][2], part[3], 40); }
     af_field & d = ph_fld_[n];
@@ -1913,7 +1915,11 @@ static void af_band(int b, int e, int all) {
     int lx = fx - 8;
     if (f.var) { // (= apart: alone after it, the layout's = shows an empty box)
       mi_layout V;
+#ifdef FLOWCE_PHYS
+      const int lv = ui_math_fit(f.var, strlen(f.var), -1, 4, 60, 20, MI_F_IMPLDOT, V); // (m_1: a subscript, as on the steps page)
+#else
       const int lv = ui_math_fit(f.var, strlen(f.var), -1, 4, 60, 20, 0, V);
+#endif
       lx -= ui_text_width(&ui_mu17, "=", -1);
       ui_draw_text(&ui_mu17, "=", -1, lx, by, ui_ramp(1, UC_INK, UC_CARD), 0);
       lx -= V.width + 4;
@@ -2325,6 +2331,7 @@ int focus_popover(int key, const char ** text, int * back) {
 #ifdef FLOWCE_PHYS
     if (ss >= 3 && r >= 0) { // a problem: its fields (steps_ph.inc), its title with the axis
       const int row = C3T[ss - 3][r] + 1;
+      ph_fnode = (signed char)(ss - 3);
       ph_fields(row);
       ph_node = (signed char)(ss - 3);
       const char * ax = steps_ph_part(row, 0);

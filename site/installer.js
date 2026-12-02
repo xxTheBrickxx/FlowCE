@@ -23,7 +23,11 @@ const WINDOWS = /Windows/i.test(navigator.userAgentData ? navigator.userAgentDat
 const BUILDS = { // (app: its name in the calculator's apps menu)
   normal: { file: 'FlowCE.b84', ver: 'version.txt', name: 'FlowCE', app: 'FlowCE' },
   khicas: { file: 'KhiCAS-Flow.b84', ver: 'version-khicas.txt', name: 'KhiCAS + Flow', app: 'KhiFlow' },
+  // (personal edition) the Physics edition: its own bundle, the same app name (it replaces the Math edition's FlowCE)
+  physics: { file: 'FlowCE-Physics.b84', ver: 'version-physics.txt', name: 'FlowCE Physics', app: 'FlowCE' },
 };
+// (personal edition) files/editions.json (tools/personal/site_personalize.py): each edition's title, bundle, app size
+let editions = null;
 const versions = {};      // their version texts once read ('' if the site doesn't have it)
 let build = 'normal';     // the version picked
 
@@ -251,10 +255,27 @@ function showBuild() {
   dl.textContent = file;
   dl.setAttribute('download', file);
   const d585 = $('dl-585');
-  if (d585 && build === 'normal') { d585.href = 'files/' + file; d585.setAttribute('download', file); }
+  if (d585 && build !== 'khicas') { d585.href = 'files/' + file; d585.setAttribute('download', file); d585.textContent = b.name; }
+  showEdition(file, pk);
   document.querySelectorAll('.app').forEach(e => { e.textContent = b.app; }); // (its name in the apps menu)
   document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.querySelector('input').checked));
   showPacks();
+}
+
+// (personal edition) the edition picked at the top of the page: its name, version, app size, bundle and direct
+// download (the same file Install sends: fileOf(build), the Math edition's add-ons included)
+function showEdition(file, pk) {
+  const box = $('ed-info');
+  if (!box) return;
+  const ed = editions && editions[build];
+  const size = build === 'normal' && packs && code && packs.builds[code] ? packs.builds[code].size : ed ? ed.size : null;
+  const title = ed ? ed.title : BUILDS[build].name;
+  const ver = versions[build] || (ed && ed.version) || '';
+  box.innerHTML = `<strong>Selected: ${esc(title)}</strong> ${esc(ver)}` +
+    (pk ? (pk.length ? ' with ' + esc(listText(pk.map(p => PACK_SHORT[p]))) : ', no add-ons') : '') +
+    (size ? ` &middot; app ${(size / 1e6).toFixed(2)} MB (${size.toLocaleString('en-US')} bytes of ${(2818045).toLocaleString('en-US')})` : '') +
+    ` &middot; <a id="dl-ed" href="files/${esc(file)}" download="${esc(file)}">Download ${esc(file)}</a>`;
+  document.querySelectorAll('.ed-opt').forEach(o => o.classList.toggle('on', o.querySelector('input').checked));
 }
 
 // The add-ons (closed at first: the standard FlowCE, FlowCE.b84): in the closed row, "Standard" or the
@@ -841,21 +862,22 @@ function init() {
   // successor, KhiCAS + Flow; ?build=steps, from the betas: FlowCE); one this site doesn't have is off
   const radios = document.querySelectorAll('input[name="build"]');
   const asked = new URLSearchParams(location.search).get('build');
-  const want = asked === 'python' ? 'khicas' : asked;
+  const ask2 = new URLSearchParams(location.search).get('edition'); // (personal edition: ?edition=physics, ?edition=math)
+  const want = ask2 === 'physics' ? 'physics' : ask2 === 'math' ? 'normal' : asked === 'python' ? 'khicas' : asked;
   if (Object.prototype.hasOwnProperty.call(BUILDS, want)) build = want;
   radios.forEach(r => {
     r.checked = r.value === build;
     r.addEventListener('change', () => { if (r.checked) choose(r.value); });
   });
   fetch('files/packs.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(setupPacks);
+  fetch('files/editions.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { editions = j; showBuild(); });
   for (const k of Object.keys(BUILDS)) {
     fetch('files/' + BUILDS[k].ver).then(r => (r.ok ? r.text() : '')).catch(() => '').then(t => {
       versions[k] = t.trim();
       document.querySelectorAll(`[data-ver="${k}"]`).forEach(e => { e.textContent = versions[k]; });
       if (!versions[k] && k !== 'normal') {
         const r = document.querySelector(`input[name="build"][value="${k}"]`);
-        r.dataset.off = '1';
-        r.closest('.opt').classList.add('off');
+        if (r) { r.dataset.off = '1'; r.closest('.opt').classList.add('off'); } // (personal edition: no KhiCAS + Flow radio)
         if (build === k) {
           build = 'normal';
           document.querySelector('input[name="build"][value="normal"]').checked = true;

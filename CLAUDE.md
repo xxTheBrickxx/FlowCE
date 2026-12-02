@@ -10,8 +10,32 @@ When the user says **"Here's my next unit recap"**, do the steps below in order.
 | Pack | Flag | Menu | Code | Tests |
 |---|---|---|---|---|
 | calc3 | `CALC3=1` / `FLOWCE_CALC3` | more → Calc 3 → Sets 32-38 (19 tools) | `src/steps_c3.inc`, `m_c3`/`AF_C3` in `src/focus_menu.cc` | `tests/calc3/` |
+| physics: momentum (Physics edition) | `PHYS=1` / `FLOWCE_PHYS` | at launch, or more → Physics → Collisions and momentum (56 problems, 10 concepts), Physics Math Tools | `src/steps_ph.inc`, `#ifdef FLOWCE_PHYS` in `src/focus_menu.cc` | `tests/physics/` |
 
 Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A new unit appends a digit.
+
+## Two editions (installer: "Choose your edition" at the top)
+- **Math**: `FlowCE.b84` = `en-steps-q00011-i20-v15` (calc3 + diffeq), its add-on combinations beside it. Its app must
+  stay byte-identical when Physics changes: every Physics change is under `FLOWCE_PHYS`, or keeps the Math build's
+  preprocessed code the same. Check: rebuild it and compare `_DEMO.bin` with `~/flowce/ref/math-personal-3_DEMO.bin`
+  (SHA-256 `ab4609...`, the app of the tested `FlowCE.b84` 2db73f68...).
+- **AP Physics C: Mechanics**: `FlowCE-Physics.b84` = `en-steps-q000001-v15` (6th digit PHYS=1, no other pack; it
+  opens on its guide: console.cc sets `focus_guide_start` at the first key). Site: `releases/<rel>/versions.txt`
+  gives each bundle's version; `site_personalize.py` writes `files/editions.json`, `version-physics.txt`, the chooser.
+- **Physics guide** (`src/steps_ph.inc`): each problem one row of `PH[]` (axis, fields, plan, answers, card; format at
+  the file's top), the menus in `focus_menu.cc` (`#ifdef FLOWCE_PHYS`: `c3n0..c3n13`, `C3T` rows = PH index - 1,
+  <= -100 concept cards `steps_ph_concepts.inc`, rows with a template or action = Physics Math Tools). A new physics
+  unit: rows appended to PH[], a family list, cases in `tests/physics/cases.txt` + `independent_check.py`.
+  The form sends `phy(row,"field",...)`: strings, so 3m, v0, 10,E and point lists reach the solver as typed.
+  A value is kept for the next form of the same list with the same field (back one step, edit, compute again).
+- Tests: `python tests/physics/run_phys_tests.py` (66), `python tests/physics/independent_check.py` (SymPy),
+  `bash tests/physics/cemu_physics.sh <bundle> <tag> [sessions]` (CEmu: the nine acceptance problems by the menus).
+- personal-4 lesson: the first Physics build stopped at launch with ERR: BAD ADDRESS (as upstream's own 3.0 bundle
+  does on OS 5.8.0): `remove_installer_vars` (main.cc) called `_DelVarArc` on an AppIns name whose archive record
+  was no longer live. Physics deletes a name only when its record's flag is 0xFC. Tools: `tools/personal/emu/
+  flashcmp.py` (installed app = image?), `arcscan.py` (AppIns records in flash), `CEMU_TRACE_DUMP=4000000` with the
+  trace ring (4M instructions) to find the app's last instruction before an OS error. The Math build keeps the
+  old code (it passes on this ROM); consider the same guard there when Math changes anyway.
 
 ### Calc 3 menus and the Test Guide (src/focus_menu.cc)
 - Lists are nodes `C3N[12]` (node 0: more > Calc 3; node 1: Test Guide, topics in the recap's order with question

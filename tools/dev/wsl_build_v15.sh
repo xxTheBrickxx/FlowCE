@@ -89,6 +89,9 @@ python3 tools/dev/v15_carrycheck.py obj/lto.s || { echo "[build] REFUSED (tools/
 # (personal edition) and overwrites IX, the frame pointer, before restoring sp from it (the stack in VRAM: personal-1)
 if [ -f tools/personal/ix_clobbercheck.py ]; then python3 tools/personal/ix_clobbercheck.py obj/lto.s || { echo "[build] REFUSED (tools/personal/ix_clobbercheck.py)"; exit 1; }; fi
 pack_all
+if [ -n "${PAD_TO:-}" ] && [ "$size" -lt "$PAD_TO" ]; then # (personal edition: 0xFF after the code up to PAD_TO bytes, the app placed as a known-good size is)
+  PAD=$((PAD_TO - size)); echo "[build] padded to $PAD_TO B ($PAD B of 0xFF)"; link 0; pack_all
+fi
 if [ "$last" -lt 1024 ]; then
   # INST stops on a last AppIns under 1 KB, whatever their number (DeltaCE: a 42-piece build with 86
   # bytes in its last failed, 2026-10-17): 0xFF bytes after the code fill it to 1 KB, linked again

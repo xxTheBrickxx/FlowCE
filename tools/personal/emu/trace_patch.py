@@ -12,13 +12,18 @@ if MARK in s:
     print('already patched'); sys.exit(0)
 ring = MARK + r'''
 #include <stdio.h>
-#define CEMU_TRACE_N 4096
+#include <stdlib.h>
+#define CEMU_TRACE_N (1u << 22) /* (the last 4M instructions: an error screen takes many) */
 static uint32_t cemu_trace_pc[CEMU_TRACE_N], cemu_trace_sp[CEMU_TRACE_N];
 static unsigned cemu_trace_pos, cemu_trace_zero;
+static unsigned cemu_trace_k(void) { /* (how many to dump: CEMU_TRACE_DUMP, default 256) */
+    const char *e = getenv("CEMU_TRACE_DUMP"); unsigned k = e ? (unsigned)atoi(e) : 256;
+    return k > CEMU_TRACE_N ? CEMU_TRACE_N : k;
+}
 void cemu_trace_dump(const char *why) {
     fprintf(stderr, "[TRACE] %s: PC=%06x SP=%06x ADL=%d; the last %d instructions (oldest first, pc/sp):\n", why,
-            (unsigned)cpu.registers.PC, (unsigned)cpu.registers.stack[1].hl, (int)cpu.ADL, 256);
-    for (unsigned i = cemu_trace_pos - 256; i != cemu_trace_pos; ++i)
+            (unsigned)cpu.registers.PC, (unsigned)cpu.registers.stack[1].hl, (int)cpu.ADL, cemu_trace_k());
+    for (unsigned i = cemu_trace_pos - cemu_trace_k(); i != cemu_trace_pos; ++i)
         fprintf(stderr, "[TRACE] %06x %06x\n", (unsigned)cemu_trace_pc[i % CEMU_TRACE_N], (unsigned)cemu_trace_sp[i % CEMU_TRACE_N]);
     fflush(stderr);
 }

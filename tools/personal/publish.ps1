@@ -76,7 +76,7 @@ else { gh api -X PUT "repos/$Slug/pages" -f 'source[branch]=gh-pages' -f 'source
 gh release view $Release --repo $Slug 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
   $files = Get-ChildItem "_site\files\*.b84" | ForEach-Object { $_.FullName } # (the page's own bytes: the tested files)
-  $notes = "Personal edition of FlowCE: adds more > Calc 3 > Sets 32-38. FlowCE.b84 = Calc 3 + Differential equations. Install from $Page"
+  $notes = "Personal edition of FlowCE, two editions. Math: FlowCE.b84 (Calc 3 + Differential equations; the other .b84 files: its add-on combinations). AP Physics C: Mechanics: FlowCE-Physics.b84 (opens on the physics guide). Install from $Page"
   Run git @('tag', '-f', $Release)
   Run git @('push', '-f', 'origin', "refs/tags/$Release")
   Run gh (@('release', 'create', $Release, '--repo', $Slug, '--title', "FlowCE personal edition: $Release", '--notes', $notes, '--latest') + $files)
@@ -93,7 +93,20 @@ for ($i = 0; $i -lt 30; $i++) {
   Write-Host "  served: $got"
   if ($got -eq $want) {
     & python tools\personal\verify_bundle.py $tmp --expect calc3
-    Write-Host "LIVE: $Page serves the tested FlowCE.b84 (SHA-256 $want)" -ForegroundColor Green; exit 0
+    Write-Host "LIVE: $Page serves the tested FlowCE.b84 (SHA-256 $want)" -ForegroundColor Green
+    if (Test-Path "_site\files\FlowCE-Physics.b84") { # (the Physics edition's bundle too)
+      $wantP = (Get-FileHash "_site\files\FlowCE-Physics.b84" -Algorithm SHA256).Hash
+      $tmpP = Join-Path $env:TEMP "flowce-served-physics.b84"
+      for ($j = 0; $j -lt 30; $j++) {
+        try { Invoke-WebRequest -UseBasicParsing -Uri "$($Page)files/FlowCE-Physics.b84?nocache=$(Get-Random)" -OutFile $tmpP -Headers @{ 'Cache-Control' = 'no-cache' } } catch { Start-Sleep -Seconds 20; continue }
+        $gotP = (Get-FileHash $tmpP -Algorithm SHA256).Hash
+        Write-Host "  served FlowCE-Physics.b84: $gotP"
+        if ($gotP -eq $wantP) { & python tools\personal\verify_bundle.py $tmpP --expect physics; Write-Host "LIVE: FlowCE-Physics.b84 is the tested bundle (SHA-256 $wantP)" -ForegroundColor Green; exit 0 }
+        Start-Sleep -Seconds 20
+      }
+      Fail "the page did not serve the tested FlowCE-Physics.b84 within 10 minutes"
+    }
+    exit 0
   }
 }
 Fail "the page did not serve the tested FlowCE.b84 within 10 minutes: check $Url/settings/pages"

@@ -25,5 +25,5 @@ super=$(snapshot "$REPO")
 [ -n "$giac" ] && [ -n "$super" ] || { echo "[build] snapshot failed"; exit 1; }
 echo "[build] snapshot repo=${super:0:10} giac=${giac:0:10} variant=$VARIANT"
 W="/mnt/$(echo "${REPO:1:1}" | tr 'A-Z' 'a-z')${REPO:2}"
-MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" -- bash -c "$NL KB=\$HOME/flowce/kb CEDEV15=\$HOME/flowce/cedev15/CEdev bash $W/tools/dev/wsl_build_v15.sh $W $VARIANT $super $giac" 2>&1 | tr -d '\0'
+MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" -- bash -c "$NL ${PAD_TO:+PAD_TO=$PAD_TO} KB=\$HOME/flowce/kb CEDEV15=\$HOME/flowce/cedev15/CEdev bash $W/tools/dev/wsl_build_v15.sh $W $VARIANT $super $giac" 2>&1 | tr -d '\0'
 exit "${PIPESTATUS[0]}"

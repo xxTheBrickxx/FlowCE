@@ -1144,11 +1144,33 @@ static bool starting; // main1: the session restored at start (the FlowCE start 
 // archived variable (_ChkFindSym, then _DelVarArc, as the toolchain's ti_Delete). Eight names missing
 // in a row end the search (a start without them: eight lookups).
 extern "C" { volatile unsigned char flowce_var_found __attribute__((used)); } // (set by the assembly below)
+#ifdef FLOWCE_PHYS
+extern "C" { volatile uintptr_t flowce_var_de __attribute__((used)); } // (the name's data or archive record)
+#endif
 static void remove_installer_vars(){
   for (int k=0,miss=0;k<100 && miss<8;++k){
     unsigned char * op1=(unsigned char *)0xD005F8; // (OP1: the type, an appvar, then the name)
     op1[0]=0x15; memcpy(op1+1,"AppIns00",9);
     op1[7]=(unsigned char)('0'+k/10); op1[8]=(unsigned char)('0'+k%10);
+#ifdef FLOWCE_PHYS
+    // (the Physics edition, personal-4: in CEmu on OS 5.8.0 a name INST left in the VAT pointed at an archive
+    // record that was no longer live: _DelVarArc on it stopped the launch with ERR: BAD ADDRESS. Deleted only
+    // when its record's flag byte is 0xFC, a live archived variable; a stale name is left alone)
+    __asm__ volatile("push af\n\tpush bc\n\tpush de\n\tpush hl\n\tpush ix\n\tpush iy\n\t"
+                     "ld iy, 0xD00080\n\t"
+                     "xor a, a\n\t"
+                     "ld (_flowce_var_found), a\n\t"
+                     "call 0x02050C\n\t" // _ChkFindSym: de its data (in flash: its record); carry: none
+                     "jr c, 1f\n\t"
+                     "ld (_flowce_var_de), de\n\t"
+                     "ld a, 1\n\t"
+                     "ld (_flowce_var_found), a\n"
+                     "1:\n\t"
+                     "pop iy\n\tpop ix\n\tpop hl\n\tpop de\n\tpop bc\n\tpop af" ::: "memory");
+    if (!flowce_var_found){ ++miss; continue; }
+    miss=0;
+    if (flowce_var_de<0xD00000u && *(volatile unsigned char *)flowce_var_de!=0xFC) continue; // (a stale name: left)
+#endif
     __asm__ volatile("push af\n\tpush bc\n\tpush de\n\tpush hl\n\tpush ix\n\tpush iy\n\t"
                      "ld iy, 0xD00080\n\t"
                      "xor a, a\n\t"
