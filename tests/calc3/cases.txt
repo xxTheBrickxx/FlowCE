@@ -10,42 +10,42 @@ chain3 | x^2*y+3y^2 | x=t^2,y=e^t | t | => dw/dt=(t^4+4*t^3)*exp(t)+6*exp(2*t)
 # (the recap's worked example C1 has a typo a check at t=1 would miss: test at t=2)
 chain3 | x^2*y+3y^2 | x=t^2,y=e^t | t | t=2 => dw/dt=48*exp(2)+6*exp(4),t=2
 chain3 | x^2*y | x=s+t,y=s-t | s,t | => w_s=3*s^2+2*s*t-t^2,w_t=s^2-2*s*t-3*t^2
-dirq | x^2+y^2 | (3,4) | (0,0) => D_u(f)=-10
-dirv | x^2+y^2 | (3,4) | (3,4) => D_u(f)=10
+dirq | x^2+y^2 | (3,4) | (0,0) => (D_u)(f)=-10
+dirv | x^2+y^2 | (3,4) | (3,4) => (D_u)(f)=10
 grad3 | x/(x^2+y^2) | (3,4) => abs(grad(f))=1/25,u=[7/25,-24/25]
-lin3 | sqrt(x^2+y^2) | (3,4) | (3.01,3.99) => df=-0.002,f(3.01,3.99)≈4.998
+lin3 | sqrt(x^2+y^2) | (3,4) | (3.01,3.99) => df=-0.002,f(Q)-f(P)=-0.00198,f(Q)≈4.998
 rates3 | V=pi*r^2*h | r=3,h=8 | r'=1/2,h'=-1 | V => V'=15*pi
 
 # --- implicit
 impl3 | x^2+y^2+z^2=14 | z | (1,2,3) => z_x=-1/3,z_y=-2/3
 impl3 | x*y*z+w^2=w*x+5 | w | => w_x=(w-y*z)/(2*w-x),w_y=-x*z/(2*w-x),w_z=-x*y/(2*w-x)
 impl3 | x^3+y^3=6x*y | | => y'=(x^2-2*y)/(2*x-y^2)
-impl3 | x^2+y^2=25 | y | (5,0) => the denominator is 0 at the point: no derivative there
-impl3 | x^2+y^2=25 | y | (1,2) => the point is not on it: the equation fails there
+impl3 | x^2+y^2=25 | y | (5,0) => denominator 0 at this point: no derivative
+impl3 | x^2+y^2=25 | y | (1,2) => this point is not on the relation
 impl3 | x^2+y^2=25 | y | x=3,y=4 => y'=-3/4
 # --- chain rule
-chain3 | x^2+y^2 | x=r*cos(θ),y=r*sin(θ) | r,θ | => w_r=2*r,w_θ=0
+chain3 | x^2+y^2 | x=r*cos(θ),y=r*sin(θ) | r,θ | => w_r=2*r,w_theta=0
 chain3 | x*y*z | x=t,y=t^2,z=t^3 | t | t=1 => dw/dt=6,t=1
 chain3 | x*y | x=s*t,y=s+t | s,t | s=1,t=2 => w_s=8,w_t=5,s=1,t=2
 # --- directional derivatives
-dirq | x^2+y^2 | (3,4) | (6,8) => D_u(f)=10
-dirv | x*y*z | (1,2,3) | (1,1,1) => D_u(f)=11/sqrt(3)
-dirr | x^2*y | (1,2) | pi/3 => D_u(f)=(sqrt(3)+4)/2
-dirdg | x^2*y | (1,2) | 60 => D_u(f)=(sqrt(3)+4)/2
-dirv | x^2 | (1,2) | (0,0) => the zero vector has no direction
-dirq | x+y | (1,2) | (1,2) => Q is P: no direction
-dirr | x*y*z | (1,2,3) | pi/3 => an angle gives a direction in the plane: f(x,y)
+dirq | x^2+y^2 | (3,4) | (6,8) => (D_u)(f)=10
+dirv | x*y*z | (1,2,3) | (1,1,1) => (D_u)(f)=11/sqrt(3)
+dirr | x^2*y | (1,2) | pi/3 => (D_u)(f)=(sqrt(3)+4)/2
+dirdg | x^2*y | (1,2) | 60 => (D_u)(f)=(sqrt(3)+4)/2
+dirv | x^2 | (1,2) | (0,0) => the zero vector: no direction, |v|=0
+dirq | x+y | (1,2) | (1,2) => Q is P: no direction to move in
+dirr | x*y*z | (1,2,3) | pi/3 => an angle is a direction for f(x,y) only
 # --- gradient
-grad3 | x^2+y^2 | (0,0) => grad f = 0: the maximum rate is 0, no unique steepest direction
+grad3 | x^2+y^2 | (0,0) => grad f=0 here: max rate 0, no steepest direction
 grad3 | x*y*z | (1,2,3) => abs(grad(f))=7,u=[6/7,3/7,2/7]
 # --- nearby approximations
 quad3 | exp(x)*cos(y) | (0,0) | (0.1,0.2) => Q(0.1,0.2)=1.085
 quad3 | x^2*y | (1,1) | => Q(x,y)=x^2+2*x*y-2*x-y+1
 tplane | x^2+y^2 | (1,2) => z=2*x+4*y-5
 tplanei | x^2+y^2+z^2=14 | (1,2,3) => 2*x+4*y+6*z=28
-tplanei | x^2+y^2+z^2=14 | (1,2,4) => the point is not on the surface
+tplanei | x^2+y^2+z^2=14 | (1,2,4) => this point is not on the surface
 err3 | x*y | (10,20) | (0.1,0.2) => abs(df)<=4,relative<=0.02,2%
-lin3 | x*y | (2,3) | (2.1,2.9) => df=0.1,f(2.1,2.9)≈6.1
+lin3 | x*y | (2,3) | (2.1,2.9) => df=0.1,f(Q)-f(P)=0.09,f(Q)≈6.1
 # --- related rates (shortcuts fill the relation in)
 rates3 | V=pi*r^2*h/3 | r=3,h=8 | r'=1/2,h'=-1 | V => V'=5*pi
 rates3 | x^2+y^2=z^2 | x=3,y=4 | x'=1,y'=2 | z => z'=11/5
@@ -53,3 +53,25 @@ rates3 | P*V=n*R*T | P=2,V=10,n=1,R=0.0821 | P'=0.1,V'=-0.5 | T => T'=0
 rates3 | P=I^2*R | I=2,R=5 | I'=0.1,R'=-0.2 | P => P'=1.2
 rates3 | V=pi*h*(R^2+R*r+r^2)/3 | R=4,r=2,h=6 | R'=0,r'=0,h'=1 | V => V'=28*pi/3
 rates3 | V=pi*r^2*h | r=3,h=8 | h'=-1 | V => V'=-9*pi
+
+# --- Test Guide front ends and notations (expected answers checked in independent_check.py)
+# chain rule, the outer and inner functions in fields of their own: chaing(w, x(..), y(..), z(..), params or their values)
+chaing | x^2*y+3y^2 | t^2 | e^t | | t=2 => dw/dt=48*exp(2)+6*exp(4),t=2
+chaing | x^2*y | s+t | s-t | | s,t => w_s=3*s^2+2*s*t-t^2,w_t=s^2-2*s*t-3*t^2
+chaing | x^2+y^2 | r*cos(θ) | r*sin(θ) | | r,θ => w_r=2*r,w_theta=0
+chaing | x*y*z | t | t^2 | t^3 | t=1 => dw/dt=6,t=1
+# related rates: dr/dt notation, units, an unknown input rate, degrees per second, the presets
+rates3 | V=pi*r^2*h | r=3,h=8 | dr/dt=1/2,dh/dt=-1 | dV/dt => V'=15*pi
+rates3 | V=pi*r^2*h | r=3,h=8 | r'=1/2,h'=-1 | V | cm^3/s => V'=15*pi*(cm^3/s)
+rates3 | V=pi*r^2*h | r=3,h=8 | V'=15*pi,h'=-1 | r => r'=1/2
+rates3 | V=4*pi*r^3/3 | r=5 | V'=100 | r => r'=1/pi
+rates3 | tan(θ)=y/x | θ=pi/4,x=10 | θ'=9deg,x'=0 | y => y'=pi
+rates3 | V=pi*h*(R^2+R*r+r^2)/3 | R=12,r=5,h=8 | R'=2,r'=-1,h'=3 | V => V'=325*pi
+rates3 | A=b*h/2 | b=6,h=4 | b'=1,h'=2 | A => A'=8
+rates3 | S=pi*r*sqrt(r^2+h^2) | r=3,h=4 | r'=1,h'=0 | S => S'=34*pi/5
+rates3 | a=v^2/r | v=10,r=5 | v'=2,r'=0 | a => a'=8
+rates3 | I=m*r^2 | m=2,r=3 | m'=0,r'=1 | I => I'=12
+rates3 | P*V=n*R*T | P=2,V=10,n=1,R=0.0821 | P'=0.1,V'=-0.5 | T => T'=0
+rates3 | x^2+y^2=s^2 | x=6,y=8 | x'=3,y'=4 | s => s'=5
+rates3 | V=pi*r^2*h | r=3,h=8 | r'=1/2,h'=-1 | 0 => the rate to find: V, V' or dV/dt
+rates3 | pi*r^2*h | r=3,h=8 | r'=1/2,h'=-1 | V => an equation with =, like V=pi*r^2*h

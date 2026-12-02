@@ -34,6 +34,8 @@ try:
             r = e.cmd('send-file ram ' + '|'.join(os.path.join(tmp, n) for n in z.namelist() if n.upper().endswith('.8XP')))
             a = e.cmd('send-file archive ' + '|'.join(os.path.join(tmp, n) for n in sorted(z.namelist()) if n.upper().endswith('.8XV')))
             print('sent bundle', v, '| ram:', r, '| archive:', a)
+        elif k == 'wake':  # (ON only if FlowCE's idle power-off turned the LCD off: ON while it computes stops it)
+            if not (e.peek(0xE30019, 1)[0] >> 3 & 1): e.key('on'); e.run(1500); print('woke the screen')
         elif k == 'reset': e.reset()
         elif k == 'save': e.save(v)
         elif k == 'wait': print('stable after', e.wait_stable(timeout=int(v or 60000)), 'ms')

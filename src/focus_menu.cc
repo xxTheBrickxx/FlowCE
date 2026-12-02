@@ -71,62 +71,60 @@ static const fm_item m_vec[] = {
 };
 #endif
 #ifdef FLOWCE_CALC3
-// the personal edition's Calc 3 unit (Multivariable Calculus Honors, ch. 12, sets 32-38; more > Calc 3):
-// each tool its form (app_form, from AF_C3 on), its call worked out by steps_c3.inc; the related rates'
-// shortcuts fill their relation in (C3_REL), the first one keeps the one typed
-static const fm_item m_c3[] = {
-  {0, 0, "y'", "Implicit: y', z_x z_y, w_x...", 0, 0},
-  {0, 0, "dw/dt", "Chain rule: 1 or 2 parameters", 0, 0},
-  {0, 0, "D_u f", "D_u f along a vector u", 0, 0},
-  {0, 0, "PQ", "D_u f toward a point Q", 0, 0},
-  {0, 0, "\xce\xb8", "D_u f at an angle (radians)", 0, 0},
-  {0, 0, "\xce\xb8", "D_u f at an angle (degrees)", 0, 0},
-  {0, 0, "grad(f)", "Gradient, steepest ascent", 0, 0},
-  {0, 0, "df", "Linear estimate, differential", 0, 0},
-  {0, 0, "f_xy", "2nd partials, quadratic Taylor", 0, 0},
-  {0, 0, "z", "Tangent plane: z = f(x,y)", 0, 0},
-  {0, 0, "F=c", "Tangent plane: F(x,y,z) = c", 0, 0},
-  {0, 0, "abs(df)", "Error: absolute, relative, %", 0, 0},
-  {0, 0, "V'", "Related rates: your formula", 0, 0},
-  {0, 0, "V'", "Rates: cylinder V = \xcf\x80r^2h", 0, 0},
-  {0, 0, "V'", "Rates: cone V = \xcf\x80r^2h/3", 0, 0},
-  {0, 0, "V'", "Rates: frustum of a cone", 0, 0},
-  {0, 0, "P'", "Rates: power P = VI", 0, 0},
-  {0, 0, "P'", "Rates: power P = I^2R", 0, 0},
-  {0, 0, "T'", "Rates: ideal gas PV = nRT", 0, 0},
+// the personal edition's Calc 3 unit (Multivariable Calculus Honors, ch. 12, sets 32-38; more > Calc 3): lists in a
+// tree (C3N, node 0 the Calc 3 list), each row a form (app_form, AF_C3 + its index: steps_c3.inc's tools) or a list.
+// The Test Guide (node 1): the test's topics in the recap's order, each its homework variations; a row's pre-fill
+// (C3PRE) puts a variation's fields in (dependent variable, parameters, a related rates formula) and says what its
+// symbols mean on the formula card (F5 in the form)
+#define R_(pv, label) {0, 0, pv, label, 0, 0}
+static const fm_item c3n0[] = { R_("?", "Test Guide (9 questions)"), R_("y'", "Implicit: y', z_x z_y, w_x..."),
+  R_("dw/dt", "Chain rule: 1 or 2 parameters"), R_("D_u f", "Directional derivative..."), R_("grad(f)", "Gradient, steepest ascent"),
+  R_("df", "Linear estimate, differential"), R_("f_xy", "2nd partials, quadratic Taylor"), R_("z", "Tangent plane: z = f(x,y)"),
+  R_("F=c", "Tangent plane: F(x,y,z) = c"), R_("abs(df)", "Error: absolute, relative, %"), R_("V'", "Related rates...") };
+static const fm_item c3n1[] = { R_("grad(f)", "Gradient \xc2\xb7 1 question"), R_("y'", "Implicit diff. \xc2\xb7 2 questions"),
+  R_("dw/dt", "Chain rule \xc2\xb7 2 questions"), R_("D_u f", "Directional deriv. \xc2\xb7 2 q."),
+  R_("df", "Linear / near approx. \xc2\xb7 1 q."), R_("V'", "Related rates \xc2\xb7 1 question") };
+static const fm_item c3n2[] = { R_("grad(f)", "Gradient at a point, 2D or 3D") };
+static const fm_item c3n3[] = { R_("dy/dx", "dy/dx: an equation in x, y"), R_("z_x", "z_x, z_y: a surface x, y, z"),
+  R_("w_x", "w_x, w_y, w_z: four variables") };
+static const fm_item c3n4[] = { R_("dw/dt", "dw/dt: one parameter t"), R_("w_s", "w_s, w_t: two parameters s, t"),
+  R_("r,\xce\xb8", "Polar: x=r cos \xce\xb8, y=r sin \xce\xb8") };
+static const fm_item c3n5[] = { R_("u", "Given a vector u"), R_("PQ", "Given two points: P toward Q"),
+  R_("\xce\xb8", "Given an angle in radians"), R_("\xce\xb8", "Given an angle in degrees") };
+static const fm_item c3n6[] = { R_("df", "Estimate f at a nearby point"), R_("z", "Tangent plane: z = f(x,y)"),
+  R_("F=c", "Tangent plane: F(x,y,z) = c"), R_("f_xy", "Quadratic approximation"), R_("abs(df)", "Measurement error (max)") };
+static const fm_item c3n7[] = { R_("A'", "Area or a length is changing"), R_("V'", "Volume of a solid"),
+  R_("S'", "Surface area of a solid"), R_("P'", "Physics: power, gas, motion"), R_("?", "Custom equation") };
+static const fm_item c3n8[] = { R_("A'", "Rectangle area A = lw"), R_("A'", "Triangle area A = bh/2"),
+  R_("A'", "Circle area A = \xcf\x80r^2"), R_("s'", "Slant / ladder s^2 = x^2+y^2"), R_("\xce\xb8'", "Angle tan \xce\xb8 = y/x") };
+static const fm_item c3n9[] = { R_("V'", "Cylinder volume V = \xcf\x80r^2h"), R_("V'", "Cone volume V = \xcf\x80r^2h/3"),
+  R_("V'", "Sphere volume V = 4\xcf\x80r^3/3"), R_("V'", "Frustum volume") };
+static const fm_item c3n10[] = { R_("S'", "Cylinder lateral area 2\xcf\x80rh"), R_("S'", "Cylinder total surface area"),
+  R_("S'", "Cone lateral area"), R_("S'", "Cone total surface area"), R_("S'", "Sphere surface area 4\xcf\x80r^2") };
+static const fm_item c3n11[] = { R_("P'", "Electric power P = VI"), R_("P'", "Electric power P = I^2R"),
+  R_("a'", "Centripetal accel. a = v^2/r"), R_("I'", "Moment of inertia I = mr^2"), R_("T'", "Ideal gas PV = nRT") };
+#undef R_
+// each row: a form (>= 0) or a list (-1 - its node); its pre-fill (C3PRE's index, -1 none)
+static const signed char C3T[12][11] = { {-2, 0, 1, -6, 6, 7, 8, 9, 10, 11, -8}, {-3, -4, -5, -6, -7, -8}, {6}, {0, 0, 0}, {13, 13, 13},
+  {2, 3, 4, 5}, {7, 9, 10, 8, 11}, {-9, -10, -11, -12, 12}, {12, 12, 12, 12, 12}, {12, 12, 12, 12}, {12, 12, 12, 12, 12}, {12, 12, 12, 12, 12} };
+static const signed char C3P[12][11] = { {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1, -1}, {-1}, {0, 1, 2}, {3, 4, 5},
+  {-1, -1, -1, -1}, {-1, -1, -1, -1, -1}, {-1, -1, -1, -1, -1}, {6, 7, 8, 9, 10}, {11, 12, 13, 14}, {15, 16, 17, 18, 19}, {20, 21, 22, 23, 24} };
+// a pre-fill: fields (a role's digit, its text; lines) and what the symbols mean (the formula card's line)
+struct c3pre { const char * fill, * mean; };
+static const c3pre C3PRE[] = {
+  {"1y", "y depends on x"}, {"1z", "z depends on x and y"}, {"1w", "w depends on x, y and z"},
+  {"4t", "x, y (z): functions of t"}, {"4s,t", "x, y (z): functions of s and t"},
+  {"1r*cos(\xce\xb8)\n2r*sin(\xce\xb8)\n3\n4r,\xce\xb8", "polar: x = r cos \xce\xb8, y = r sin \xce\xb8"},
+  {"0A=l*w\n3A", "A: area, l: length, w: width"}, {"0A=b*h/2\n3A", "A: area, b: base, h: height"}, {"0A=pi*r^2\n3A", "A: area, r: radius"},
+  {"0s^2=x^2+y^2\n3s", "s: slant side or ladder; x, y: the legs"}, {"0tan(\xce\xb8)=y/x", "\xce\xb8: angle (rad); y: opposite, x: adjacent"},
+  {"0V=pi*r^2*h\n3V", "V: volume, r: radius, h: height"}, {"0V=pi*r^2*h/3\n3V", "V: volume, r: base radius, h: height"},
+  {"0V=4*pi*r^3/3\n3V", "V: volume, r: radius"}, {"0V=pi*h*(R^2+R*r+r^2)/3\n3V", "V: volume, R, r: the radii, h: height"},
+  {"0S=2*pi*r*h\n3S", "S: lateral area (no ends), r: radius, h"}, {"0S=2*pi*r^2+2*pi*r*h\n3S", "S: total surface area, both ends"},
+  {"0S=pi*r*sqrt(r^2+h^2)\n3S", "S: lateral area (no base), r, h: height"}, {"0S=pi*r^2+pi*r*sqrt(r^2+h^2)\n3S", "S: total surface area, with the base"},
+  {"0S=4*pi*r^2\n3S", "S: surface area, r: radius"}, {"0P=V*I\n3P", "P: power, V: voltage, I: current"},
+  {"0P=I^2*R\n3P", "P: power, I: current, R: resistance"}, {"0a=v^2/r\n3a", "a: centripetal accel., v: speed, r: radius"},
+  {"0I=m*r^2\n3I", "I: moment of inertia, m: mass, r: distance"}, {"0P*V=n*R*T\n3T", "n: moles, R: gas constant, T: temperature"},
 };
-static const char * const C3_REL[] = {"V=pi*r^2*h", "V=pi*r^2*h/3", "V=pi*h*(R^2+R*r+r^2)/3", "P=V*I", "P=I^2*R", "P*V=n*R*T"};
-enum { C3_RATES = 12 }; // (m_c3's custom related rates; the shortcuts after it)
-// what the lists show (m_c3, 19 rows, was unreadable in one card: rows 10 px): Calc 3's ten, the four directional
-// derivatives and the seven related rates in lists of their own; C3_FORM: each list row's form (m_c3's index)
-static const fm_item m_c3top[] = {
-  {0, 0, "y'", "Implicit: y', z_x z_y, w_x...", 0, 0},
-  {0, 0, "dw/dt", "Chain rule: 1 or 2 parameters", 0, 0},
-  {0, 0, "D_u f", "Directional derivative...", 0, FA_C3D},
-  {0, 0, "grad(f)", "Gradient, steepest ascent", 0, 0},
-  {0, 0, "df", "Linear estimate, differential", 0, 0},
-  {0, 0, "f_xy", "2nd partials, quadratic Taylor", 0, 0},
-  {0, 0, "z", "Tangent plane: z = f(x,y)", 0, 0},
-  {0, 0, "F=c", "Tangent plane: F(x,y,z) = c", 0, 0},
-  {0, 0, "abs(df)", "Error: absolute, relative, %", 0, 0},
-  {0, 0, "V'", "Related rates...", 0, FA_C3R},
-};
-static const fm_item m_c3dir[] = {
-  {0, 0, "D_u f", "D_u f along a vector u", 0, 0},
-  {0, 0, "PQ", "D_u f toward a point Q", 0, 0},
-  {0, 0, "\xce\xb8", "D_u f at an angle (radians)", 0, 0},
-  {0, 0, "\xce\xb8", "D_u f at an angle (degrees)", 0, 0},
-};
-static const fm_item m_c3rat[] = {
-  {0, 0, "V'", "Related rates: your formula", 0, 0},
-  {0, 0, "V'", "Rates: cylinder V = \xcf\x80r^2h", 0, 0},
-  {0, 0, "V'", "Rates: cone V = \xcf\x80r^2h/3", 0, 0},
-  {0, 0, "V'", "Rates: frustum of a cone", 0, 0},
-  {0, 0, "P'", "Rates: power P = VI", 0, 0},
-  {0, 0, "P'", "Rates: power P = I^2R", 0, 0},
-  {0, 0, "T'", "Rates: ideal gas PV = nRT", 0, 0},
-};
-static const signed char C3_FORM[3][10] = {{0, 1, -1, 6, 7, 8, 9, 10, 11, -1}, {2, 3, 4, 5}, {12, 13, 14, 15, 16, 17, 18}};
 #endif
 #ifdef FLOWCE_STEPS
 // the calculus card's applications (steps.cc): each card shows its integral; a, b left empty: where
@@ -217,9 +215,9 @@ static const fm_menu M_VEC = {2, 3, N(m_vec), m_vec, 1}; // (three by three, its
 static const fm_menu M_VAPPS = {0, 1, N(m_vapps), m_vapps}; // (a list, each its form)
 #endif
 #ifdef FLOWCE_CALC3
-static const fm_menu M_C3 = {0, 1, N(m_c3top), m_c3top}; // (lists, each row its form or a list)
-static const fm_menu M_C3D = {0, 1, N(m_c3dir), m_c3dir};
-static const fm_menu M_C3R = {0, 1, N(m_c3rat), m_c3rat};
+static const fm_menu C3N[12] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {0, 1, N(c3n2), c3n2}, {0, 1, N(c3n3), c3n3},
+  {0, 1, N(c3n4), c3n4}, {0, 1, N(c3n5), c3n5}, {0, 1, N(c3n6), c3n6}, {0, 1, N(c3n7), c3n7}, {0, 1, N(c3n8), c3n8},
+  {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11} }; // (lists: each row its form or a list)
 #endif
 #define CALC_MENU {2, 3, N(m_calc), m_calc, 1}
 #else
@@ -1537,7 +1535,7 @@ struct af_field { char role; const char * word, * var, * empty, * hint; }; // em
 // curve, A B its bounds, y x its axis (empty: y = 0, x = 0)
 static const af_field & af_field_of(char c) {
 #ifdef FLOWCE_CALC3
-#define C3_CODES "FDKWXTVGHUIRNJOZCYghm"
+#define C3_CODES "FDKWXTVGHUIRNJOZCYghmekjln"
 #else
 #define C3_CODES
 #endif
@@ -1592,20 +1590,26 @@ static const af_field & af_field_of(char c) {
     {AF_B, "nearby", "Q", "none: Q(x,y)", "optional nearby point: (0.1,0.2)"},
     {AF_B, "errors", 0, 0, "the largest errors: (0.1,0.2)"},
     {AF_F, "relation", 0, 0, "V=pi*r^2*h, or x^2+y^2=z^2"},
-    {AF_G, "values", 0, 0, "r=3,h=8 (one may be left out)"},
-    {AF_A, "rates", 0, 0, "r'=1/2,h'=-1 (d/dt; the ' in F4)"},
-    {AF_B, "find", 0, 0, "the rate to find: V"},
+    {AF_G, "values", 0, 0, "r=3,h=8; one may be left out; 30deg"},
+    {AF_A, "rates", 0, 0, "r'=1/2 or dr/dt=1/2; ' in F4; signed"},
+    {AF_B, "find", 0, 0, "the unknown rate: V, V' or dV/dt"},
     {AF_F, "surface", 0, 0, "F(x,y,z)=c: x^2+y^2+z^2=14"},
+    {AF_G, 0, "x", 0, "x in t (or s, t): t^2, r*cos(Î¸)"},
+    {AF_A, 0, "y", 0, "y in t (or s, t): e^t, r*sin(Î¸)"},
+    {AF_B, 0, "z", "no z", "z in t, if w has a z"},
+    {AF_X, "params", 0, 0, "t or s,t; to evaluate: t=2 or s=1,t=0"},
+    {AF_X, "units", 0, "none", "optional, as typed: cm^3/s"},
 #endif
   };
   return F[strchr(codes, c) - codes];
 }
 // m_apps' order, then (vectors pack) m_vapps' from AF_VEC on
 #ifdef FLOWCE_CALC3 // (the Calc 3 forms, after the others: from AF_C3 on, m_c3's order)
-#define C3_SPEC , "FDK", "WXTV", "GHU", "GHI", "GHR", "GHN", "GH", "GHJ", "GHO", "GH", "mH", "GHZ", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh", "CYgh"
+#define C3_SPEC , "FDK", "WXTV", "GHU", "GHI", "GHR", "GHN", "GH", "GHJ", "GHO", "GH", "mH", "GHZ", "CYghn", "Wekjl"
 #define C3_NAME , "impl3(", "chain3(", "dirv(", "dirq(", "dirr(", "dirdg(", "grad3(", "lin3(", "quad3(", "tplane(", "tplanei(", "err3(", \
-  "rates3(", "rates3(", "rates3(", "rates3(", "rates3(", "rates3(", "rates3("
-#define C3_LABEL(k, e) ((k) >= AF_C3 ? m_c3[(k) - AF_C3].label : (e))
+  "rates3(", "chaing("
+static const char * af_title; // (the Calc 3 form's title: its list row's label)
+#define C3_LABEL(k, e) ((k) >= AF_C3 ? af_title : (e))
 #else
 #define C3_SPEC
 #define C3_NAME
@@ -1631,7 +1635,7 @@ static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength
 
 // application k's call from its fields; 0 (*bad: the field to fill first, af_err why) if one is missing
 static const char * af_call(int k, int * bad) {
-  static char c[16 + 5 * AF_W];
+  static char c[16 + 10 * AF_W];
   const char * sp = AF_SPEC[k];
   const bool a = af_val[AF_A][0], b = af_val[AF_B][0];
   for (int i = 0; sp[i]; ++i) { // needed, or a bound without the other
@@ -1646,10 +1650,17 @@ static const char * af_call(int k, int * bad) {
 #ifdef FLOWCE_CALC3
   if (k >= AF_C3) for (int i = 0;; ++i) { // (each field one argument: a point (3,4) as [3,4], a list x=1,y=2 as [x=1,y=2]; empty: 0)
     if (!sp[i]) { strcat(c, ")"); return c; }
-    const char * v = af_val[af_field_of(sp[i]).role];
+    char v[2 * AF_W];
+    { const char * t = af_val[af_field_of(sp[i]).role]; int o = 0; // (deg, not in a name: *pi/180)
+      for (int j = 0; t[j] && o < 2 * AF_W - 8; ++j) {
+        if (!strncmp(t + j, "deg", 3) && !(j && isalpha((unsigned char)t[j - 1])) && !isalpha((unsigned char)t[j + 3]) && t[j + 3] != '(') { strcpy(v + o, "*pi/180"); o += 7; j += 2; }
+        else v[o++] = t[j];
+      }
+      v[o] = 0; }
     const int n = strlen(v);
     if (i) strcat(c, ",");
     if (!n) { strcat(c, "0"); continue; }
+    if (sp[i] == 'n') { strcat(c, "\""); strcat(c, af_val[AF_X]); strcat(c, "\""); continue; } // (units: as typed)
     int d = 0, top = 0, wrap = v[0] == '('; // (a comma outside any parentheses; the first ( closed at the end only)
     for (int j = 0; j < n; ++j) {
       d += v[j] == '(' || v[j] == '[' ? 1 : v[j] == ')' || v[j] == ']' ? -1 : 0;
@@ -1741,6 +1752,13 @@ static void af_band(int b, int e, int all) {
   if (all) { // the card, the application's name
     card_bg();
     ui_draw_text(&ui_tb12, AF_LABEL(k), -1, px + 12, py + 20, ui_ramp(1, UC_INK, UC_CARD), 0);
+#ifdef FLOWCE_CALC3
+    if (k >= AF_C3) { // (F5: the formula card)
+      const int fw5 = ui_text_width(&ui_tr10, "formula", -1);
+      ui_draw_text(&ui_tb10, "F5", -1, px + pw - 18 - fw5 - ui_text_width(&ui_tb10, "F5", -1), py + 20, ui_ramp(1, UC_ACC, UC_CARD), 0);
+      ui_draw_text(&ui_tr10, "formula", -1, px + pw - 12 - fw5, py + 20, ui_ramp(1, UC_SUB, UC_CARD), 0);
+    }
+#endif
   }
   for (int i = 0; i < n; ++i) { // a field: its label, right-aligned (the word, the variable in math), its box
     const int y = py + AF_TOP + i * AF_RH, by = y + AF_RH / 2 + 4, on = i == sel, bg = on ? UC_ACCSOFT : UC_TILE;
@@ -1801,18 +1819,88 @@ static void af_paint(int y0, int y1, int all) {
   }
 }
 
+#ifdef FLOWCE_CALC3
+// the formula card (F5 in a Calc 3 form): the form's title, the variation's symbols (C3PRE), the tool's formula (one
+// table: steps_c3.inc, its steps' first step too); '$' lines math, the others text. Any key: the form again
+const char * steps_c3_formula(int k); // steps_c3.inc
+int steps_c3_check_ui(const char * call, const char ** msg); // steps_c3.inc (the app's context)
+static const char * af_mean; // (the variation's line: what its symbols mean)
+static char c3fc[520];
+static int c3fc_h(const char * l, int n) { return *l == '$' ? 30 : n ? 15 : 0; }
+static void c3fc_band(int b, int e) {
+  card_bg();
+  ui_draw_text(&ui_tb12, af_title, -1, px + 12, py + 20, ui_ramp(1, UC_INK, UC_CARD), 0);
+  int y = py + 28;
+  for (const char * l = c3fc; *l;) {
+    const char * x = strchr(l, '\n');
+    const int n = x ? int(x - l) : (int)strlen(l), h = c3fc_h(l, n);
+    if (y < e && y + h > b) {
+      ui_clip(px + 4, y, px + pw - 4, y + h);
+      if (*l == '$') {
+        mi_layout L;
+        const int lv = ui_math_fit(l + 1, n - 1, -1, 3, pw - 28, h - 2, MI_F_IMPLDOT, L);
+        ui_math_draw(L, l + 1, lv, px + 14, y + h / 2 - (L.asc + L.desc) / 2 + L.asc, 1, UC_INK, UC_CARD, UC_ACC);
+      } else {
+        char t[64]; const int m = n < 63 ? n : 63; memcpy(t, l, m); t[m] = 0;
+        ui_draw_text(&ui_tr10, t, -1, px + 14, y + 11, ui_ramp(1, UC_SUB, UC_CARD), 0);
+      }
+      ui_noclip();
+    }
+    y += h; l += n; if (*l) ++l;
+  }
+  ui_draw_text(&ui_tr10, "any key: back to the form", -1, px + 14, py + ph - 8, ui_ramp(1, UC_ACC, UC_CARD), 0);
+}
+static void c3fc_over(int b, int e) { c3fc_band(b, e); }
+static void c3_formula_card(int k) {
+  c3fc[0] = 0;
+  if (k == AF_C3 + 12 && af_val[AF_F][0]) { strcat(c3fc, "$"); strcat(c3fc, af_val[AF_F]); strcat(c3fc, "\n"); } // (the relation typed)
+  if (af_mean) { strcat(c3fc, af_mean); strcat(c3fc, "\n"); }
+  if (const char * f = steps_c3_formula(k - AF_C3 + 1)) if (strlen(c3fc) + strlen(f) < sizeof c3fc) strcat(c3fc, f);
+  int h = 0;
+  for (const char * l = c3fc; *l;) { const char * x = strchr(l, '\n'); const int n = x ? int(x - l) : (int)strlen(l); h += c3fc_h(l, n); l += n; if (*l) ++l; }
+  const int x0 = px, y0 = py, w0 = pw, h0 = ph;
+  pw = 318; ph = h + 44; px = 1; py = SBOT - ph; if (y0 < py) py = y0; if (py < ST + 2) py = ST + 2; ph = SBOT - py; // (over the whole form)
+  const int rows = ui_band_open(48);
+  for (int b = py; b < SBOT; b += rows ? rows : SBOT - py) {
+    const int e = rows && b + rows < SBOT ? b + rows : SBOT;
+    if (rows) { ui_band_begin(b, e); ui_band_load(); } else ui_clip(0, b, UI_W, e);
+    c3fc_band(b, e);
+    if (rows) ui_band_end();
+    ui_noclip();
+  }
+  const int top = py;
+  int key;
+  do GetKey(&key); while (key == KEY_CTRL_SHIFT || key == KEY_CTRL_ALPHA);
+  px = x0; py = y0; pw = w0; ph = h0;
+  focus_repaint_over(top - 2, SBOT, af_over); // (the stage, the form over it)
+}
+static const char * af_pre;  // (the row's pre-fill, app_form puts it in)
+static char af_kind[5];      // (the field code each role was typed for: a field of another meaning starts empty)
+#endif
 // application k's form over the dimmed scene, in the place of the applications' card (its top
-// oy): the call to run, 0 when closed. F3, F4 and math open their cards over it: what they insert
-// goes in the field (sec, abs, a template)
+// oy): the call to run, 0 when closed. F1-F4 and math open their cards over it: what they insert
+// goes in the field (sec, abs, a template); a Calc 3 form: F5 its formula card
 static signed char af_tab = 1; // (the tab whose card opened the form)
 static const char * app_form(int k, int oy) {
   if (k != af_last) af_val[AF_X][0] = 0;
   af_last = (signed char)k;
+#ifdef FLOWCE_CALC3
+  if (k >= AF_C3) {
+    for (const char * c = AF_SPEC[k]; *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept)
+      const int r = af_field_of(*c).role;
+      if (af_kind[r] && af_kind[r] != *c) af_val[r][0] = 0;
+      af_kind[r] = *c;
+    }
+    for (const char * f = af_pre; f && *f;) { // the variation's fields
+      const char * x = strchr(f, '\n');
+      const int n = x ? int(x - f) : (int)strlen(f), r = *f - '0';
+      if (r >= 0 && r < 5 && n - 1 < AF_W) { memcpy(af_val[r], f + 1, n - 1); af_val[r][n - 1] = 0; }
+      f += n; if (*f) ++f;
+    }
+  }
+#endif
   if (focus_form_line && *focus_form_line && strlen(focus_form_line) < AF_W) strcpy(af_val[AF_F], focus_form_line);
   focus_form_line = 0;
-#ifdef FLOWCE_CALC3
-  if (k > AF_C3 + C3_RATES) strcpy(af_val[AF_F], C3_REL[k - AF_C3 - C3_RATES - 1]); // (a related rates shortcut: its relation)
-#endif
   const char * sp = AF_SPEC[k];
   const int n = strlen(sp);
   int caret[5];
@@ -1835,8 +1923,21 @@ static const char * app_form(int k, int oy) {
     af_err = 0;
     if (key == KEY_CTRL_EXE || key == KEY_CTRL_OK) {
       if (sel < n - 1) ++sel;
-      else if (const char * c = af_call(k, &sel)) return c;
+      else if (const char * c = af_call(k, &sel)) {
+#ifdef FLOWCE_CALC3
+        const char * msg = 0;
+        const int bad = k >= AF_C3 ? steps_c3_check_ui(c, &msg) : -1; // (worked out first: an error at its field)
+        if (bad < 0) return c;
+        af_err = msg ? msg : "no answer for these";
+        if (bad < n) sel = bad;
+#else
+        return c;
+#endif
+      }
     }
+#ifdef FLOWCE_CALC3
+    else if (key == KEY_CTRL_F5 && k >= AF_C3) { c3_formula_card(k); card_tab(af_tab, 0); continue; }
+#endif
     else if (key == KEY_CTRL_EXIT || key == KEY_CTRL_AC) {
       if (!*s) return 0;
       *s = 0;
@@ -1848,7 +1949,7 @@ static const char * app_form(int k, int oy) {
       if (q >= 0) caret[sel] = q;
       else if (up ? sel > 0 : sel < n - 1) sel += up ? -1 : 1;
     }
-    else if (key == KEY_CTRL_F3 || key == KEY_CTRL_F4 || key == KEY_CTRL_SYMB) {
+    else if (key == KEY_CTRL_F1 || key == KEY_CTRL_F2 || key == KEY_CTRL_F3 || key == KEY_CTRL_F4 || key == KEY_CTRL_SYMB) {
       const int x0 = px, y0 = py, w0 = pw, h0 = ph;
       const char * t = 0;
       int back = 0;
@@ -1972,16 +2073,14 @@ static void theme_card(int id, int oy) {
   }
 }
 
-static signed char pop_last[6], sub_last[6]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
+static signed char pop_last[6], sub_last[3 + 12]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
 static int sub_slot(const fm_menu * sub) {
 #ifdef FLOWCE_VECTORS
   if (sub == &M_VEC) return 1;
   if (sub == &M_VAPPS) return 2;
 #endif
 #ifdef FLOWCE_CALC3
-  if (sub == &M_C3) return 3;
-  if (sub == &M_C3D) return 4;
-  if (sub == &M_C3R) return 5;
+  if (sub >= C3N && sub < C3N + 12) return 3 + int(sub - C3N);
 #endif
   return 0;
 }
@@ -1989,11 +2088,14 @@ int focus_popover(int key, const char ** text, int * back) {
   int id = key == KEY_CTRL_SYMB ? 5 : key - KEY_CTRL_F1;
   if (id < 0 || id > 5) return FA_NONE;
   const fm_menu * sub = 0; // the card opened from a card (the calculus card's applications)
+#ifdef FLOWCE_CALC3
+  signed char c3up[12], c3d = 0; // (the Calc 3 lists opened on the way: clear goes back up)
+#endif
   for (;;) {
     const fm_menu & m = sub ? *sub : MENUS[id];
     const int ss = sub_slot(sub), sel = sub ? (sub_last[ss] < m.n ? sub_last[ss] : 0) : pop_last[id] < m.n ? pop_last[id] : 0;
     geometry(id, m);
-    prepare_kept(m, sub ? 6 + ss : id);
+    if (ss >= 3) prepare(m); else prepare_kept(m, sub ? 6 + ss : id); // (the Calc 3 lists: not kept)
     open_card(m, id, 0, sel);
     cur = id;
     int r = run_keys(m, sel, fk_pop), res = FA_NONE;
@@ -2004,10 +2106,35 @@ int focus_popover(int key, const char ** text, int * back) {
       else { *text = it.text; *back = it.back; res = FA_INSERT; }
     }
 #ifdef FLOWCE_STEPS
-    if ((sub == &M_APPS || ss == 2 || (ss >= 3 && !m.items[r].act)) && r >= 0) { // an application: its form in the card's place; closed, the
+#ifdef FLOWCE_CALC3
+    if (ss >= 3 && r == -1 && c3d > 0 && !af_nest) { // clear: the list above
+      const int oy = py;
+      drop_pl();
+      sub = &C3N[c3up[--c3d]];
+      geometry(id, *sub);
+      if (py > oy) focus_repaint(oy - 2, py);
+      continue;
+    }
+    if (ss >= 3 && r >= 0 && C3T[ss - 3][r] < 0) { // a list: in this one's place
+      const int oy = py;
+      drop_pl();
+      if (c3d < 12) c3up[c3d++] = (signed char)(ss - 3);
+      sub = &C3N[-1 - C3T[ss - 3][r]];
+      geometry(id, *sub);
+      if (py > oy) focus_repaint(oy - 2, py);
+      continue;
+    }
+    if (ss >= 3 && r >= 0) { // a form: its title, its variation's fields and meaning
+      af_title = m.items[r].label;
+      const int pre = C3P[ss - 3][r];
+      af_pre = pre >= 0 ? C3PRE[pre].fill : 0;
+      af_mean = pre >= 0 ? C3PRE[pre].mean : 0;
+    }
+#endif
+    if ((sub == &M_APPS || ss == 2 || ss >= 3) && r >= 0) { // an application: its form in the card's place; closed, the
       drop_pl();                  // applications' card again
       af_tab = (signed char)id;
-      if ((*text = app_form(ss >= 3 ? AF_C3 + C3_FORM[ss - 3][r] : ss == 2 ? AF_VEC + r : r, py))) {
+      if ((*text = app_form(ss >= 3 ? AF_C3 + C3T[ss - 3][r] : ss == 2 ? AF_VEC + r : r, py))) {
         close_card(0, 1);
         return FA_RUN;
       }
@@ -2016,7 +2143,7 @@ int focus_popover(int key, const char ** text, int * back) {
       if (py > fy) focus_repaint(fy - 2, py);
       continue;
     }
-    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3 || res == FA_C3D || res == FA_C3R) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
+    if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the
       const int oy = py;  // strip the calculus card showed above it is repainted (the stage under
       drop_pl();        // it all was, 0.2 s: keys typed meanwhile were lost)
 #ifdef FLOWCE_VECTORS
@@ -2025,9 +2152,7 @@ int focus_popover(int key, const char ** text, int * back) {
       sub = &M_APPS;
 #endif
 #ifdef FLOWCE_CALC3
-      if (res == FA_C3) sub = &M_C3;
-      if (res == FA_C3D) sub = &M_C3D;
-      if (res == FA_C3R) sub = &M_C3R;
+      if (res == FA_C3) { sub = &C3N[0]; c3d = 0; }
 #endif
       geometry(id, *sub);
       if (py > oy) focus_repaint(oy - 2, py);

@@ -15,6 +15,11 @@
 #include <stdarg.h>
 
 static const char * c3m_; // why a problem has no answer (shown in its place)
+static signed char c3bad_; // the form's field it is about (its argument's index; -1: none)
+static gen * c3cin_,* c3cout_; // (the call the form last checked, its answer: the console's run of it takes them)
+static const char * c3cmsg_;
+static bool c3checking_;
+static NOINL gen c3fail(const char * m,int field){ c3m_=m; c3bad_=(signed char)field; return undef; }
 static bool c3dec_;       // the problem was typed with decimals (3.01): its values as decimals
 static NOINL std::string c3p(const gen & g){ // giac's print without blanks
   const std::string s=pr(g); std::string t;
@@ -69,6 +74,22 @@ static NOINL vecteur c3vars(const gen & g){
 }
 static NOINL bool c3isnum(const gen & g){ return c3vars(g).empty(); }
 static NOINL bool c3real(const gen & g){ return !is_undef(g) && c3isnum(g) && !has_i(g); }
+static NOINL std::string c3g6(double d,int sig=6){
+  if (d!=d) return "undef";
+  std::string s; if (d<0){ s+='-'; d=-d; }
+  if (d==0) return "0";
+  int e=0; while (d>=1e6){ d/=10; ++e; } while (d<1e5){ d*=10; --e; } // (d: 6 digits before the point)
+  long m=(long)(d+0.5); if (m>=1000000){ m/=10; ++e; }
+  { long q=1; for (int k=sig;k<6;++k) q*=10; m=(m+q/2)/q*q; if (m>=1000000){ m/=10; ++e; } } // (sig digits: rounded once; zeros dropped below)
+  char dg[8]; for (int i=5;i>=0;--i){ dg[i]=char('0'+m%10); m/=10; } dg[6]=0;
+  int n=6; while (n>1 && dg[n-1]=='0') --n; // (significant digits kept)
+  const int ip=6+e; // (digits before the point)
+  if (ip>12 || ip<-4){ char b[24]; snprintf(b,sizeof b,"%c.%sE%d",dg[0],dg+1,ip-1); return s+b; }
+  if (ip<=0){ s+="0."; for (int i=ip;i<0;++i) s+='0'; s.append(dg,dg+n); return s; }
+  for (int i=0;i<ip;++i) s+=i<n?dg[i]:'0';
+  if (n>ip){ s+='.'; s.append(dg+ip,dg+n); }
+  return s;
+}
 static NOINL double c3dbl(const gen & g){ const gen d=evalf_double(g,1,CTX); return d.type==_DOUBLE_?(double)d._DOUBLE_val:0; }
 // a value as the worksheet writes it: typed with decimals, a terminating decimal as a decimal (-1/500:
 // -0.002); else exact, with its decimal value after it (approx) when it is not a whole number
@@ -93,7 +114,7 @@ static NOINL std::string c3d(const gen & g0,bool approx=true){
   std::string s=c3p(g);
   if (approx && c3isnum(g) && !is_integer(g) && g.type!=_DOUBLE_ && !is_undef(g)){
     if (isalpha((unsigned char)s[s.size()-1])){ s.insert(s.begin(),'('); s+=')'; } // ((15*pi): a name before the sign would take it in)
-    char b[24]; snprintf(b,sizeof b,"\xe2\x89\x88%.6g",c3dbl(g)); s+=b;
+    s+="\xe2\x89\x88"; s+=c3g6(c3dbl(g));
   }
   return s;
 }
@@ -121,7 +142,7 @@ static NOINL std::string c3vfs(const char * f,va_list ap){
       continue;
     }
     const gen & g=*va_arg(ap,const gen *);
-    std::string t=c=='p'?c3p(g):c=='n'?std::string(g._IDNTptr->id_name):c=='a'?(c3dec_?c3d(g,false):c3p(g)):c3d(g,c=='d');
+    std::string t=c=='p'?c3p(g):c=='n'?(strcmp(g._IDNTptr->id_name,"\xce\xb8")?std::string(g._IDNTptr->id_name):std::string("theta")):c=='a'?(c3dec_?c3d(g,false):c3p(g)):c3d(g,c=='d');
     if ((c=='q' && t[0]=='-') || (c=='w' && c3wrap(t))){ s+='('; s+=t; s+=')'; } else s+=t;
   }
   return s;
@@ -180,7 +201,42 @@ static NOINL vecteur c3fv(const gen & f,const gen & P){
 }
 static NOINL vecteur c3pre(const char * p,const vecteur & v){ vecteur r; EACH(it,v) r.push_back(c3T("%s_%n",p,&*it)); return r; } // F_x, F_y...
 
-// ---- the tools; each returns its answer (undef: c3m_ says why)
+// ---- each tool's formula: the reference card (focus_menu.cc, steps_c3_formula) and the steps' first step
+static const char * const C3FML[]={
+  "$dy/dx=-(F_x)/(F_y)\n$z_x=-(F_x)/(F_z),z_y=-(F_y)/(F_z)\nF: left side minus right side (F=0)\nF_x: d/dx of F, the others constant\nthe dependent variable's partial goes below",
+  "$dw/dt=w_x*dx/dt+w_y*dy/dt+w_z*dz/dt\n$w_s=w_x*x_s+w_y*y_s+w_z*z_s\nw: outer function of x, y (z)\nx, y, z: inner functions of t (or s, t)\none term per inner function",
+  "$D_u(f)=grad(f)(P)\xc2\xb7u\n$u=v/abs(v)\nv: the given vector, u: its unit vector\ngrad f=[f_x,f_y(,f_z)] at the point P",
+  "$v=Q-P\n$D_u(f)=grad(f)(P)\xc2\xb7v/abs(v)\nP: the start, Q: the point it moves toward\ngrad f=[f_x,f_y(,f_z)] at P",
+  "$u=[cos(\xce\xb8),sin(\xce\xb8)]\n$D_u(f)=f_x*cos(\xce\xb8)+f_y*sin(\xce\xb8)\n\xce\xb8: from the +x axis, in radians\nf_x, f_y at the point P",
+  "$\xce\xb8=deg*pi/180\n$u=[cos(\xce\xb8),sin(\xce\xb8)]\n$D_u(f)=f_x*cos(\xce\xb8)+f_y*sin(\xce\xb8)\n\xce\xb8 given in degrees: radians first",
+  "$grad(f)=[f_x,f_y,f_z]\n$u=grad(f)/abs(grad(f))\nmax rate |grad f| along u (ascent)\n-u: steepest descent, rate -|grad f|\nno change: u with u\xc2\xb7grad f=0",
+  "$f(Q)\xe2\x89\x88" "f(P)+f_x*dx+f_y*dy\n$df=f_x*dx+f_y*dy\ndx=x1-x0, dy=y1-y0 (signed); P: base\ndf: estimated change, f(Q)-f(P): actual",
+  "$Q=f+f_x*dx+f_y*dy+(f_xx*dx^2+2*f_xy*dx*dy+f_yy*dy^2)/2\nf and its partials at the base point P\ndx=x-a, dy=y-b",
+  "$z=f(a,b)+f_x(a,b)*(x-a)+f_y(a,b)*(y-b)\n(a,b): the point; f_x, f_y there",
+  "$F_x*(x-a)+F_y*(y-b)+F_z*(z-c)=0\nF: left side minus right side\nthe partials at the point (a,b,c)",
+  "$abs(df)<=abs(f_x)*abs(dx)+abs(f_y)*abs(dy)\n$relative=abs(df)/abs(f)\ndx, dy: the largest errors (max estimate)\nsigned df=f_x*dx+f_y*dy: terms can cancel",
+  "$dV/dt=V_r*dr/dt+V_h*dh/dt\ndifferentiate first, then put values in\nr'=dr/dt; no rate given: a constant\nangles in radians: deg*pi/180",
+  0, // (chaing: the chain rule's, 2)
+};
+static NOINL const char * c3fml(int k){ return C3FML[k==14?1:k-1]; }
+static NOINL void c3fsteps(int k){ // the formula's math lines, the first step
+  const char * f=c3fml(k);
+  for (int i=0;*f;++i){
+    const char * e=strchr(f,'\n'); const int n=e?int(e-f):(int)strlen(f);
+    if (*f=='$'){ std::string l(f+1,f+n); CL(i?R_C3L:R_C3FML,"%s",l.c_str()); }
+    f+=n; if (*f) ++f;
+  }
+}
+// e's terms, each worked out at P: -(2*1+2)/(1+2*2) as -(2+2)/(1+4)
+static NOINL std::string c3tv(const gen & e,const vecteur & v,const vecteur & P){
+  vecteur t; flat(at_plus,e,t);
+  std::string s;
+  EACH(it,t){ const std::string x=c3d(c3at(*it,v,P),false); if (it!=t.begin() && x[0]!='-') s+='+'; s+=x; }
+  return s;
+}
+const char * steps_c3_formula(int k){ return k>=1 && k<=14?c3fml(k):0; }
+
+// ---- the tools; each returns its answer (undef: c3m_ says why, c3bad_ which field)
 static NOINL gen c3impl(const vecteur & a){
   const gen F=c3F(a[0]);
   const vecteur v=c3vars(F);
@@ -192,7 +248,7 @@ static NOINL gen c3impl(const vecteur & a){
   }
   const int jd=c3find(v,d);
   vecteur ind; EACH(it,v) if (*it!=d) ind.push_back(*it);
-  if (jd<0 || ind.empty() || ind.size()>3){ c3m_="name the dependent variable: it must be in the equation"; return undef; }
+  if (jd<0 || ind.empty() || ind.size()>3) return c3fail("the dependent variable: a name in the equation",1);
   if (is(a[0],at_equal)) CL(R_C3ONE,"F=%p",&F);
   const vecteur g=c3grad(F,v),Fn=c3pre("F",v);
   vecteur lab=ind.size()==1?vecteur(1,c3T("%n'",&d)):c3pre(c3p(d).c_str(),ind);
@@ -209,15 +265,16 @@ static NOINL gen c3impl(const vecteur & a){
   std::string ans;
   if (c3given(a,2)){
     const vecteur P=c3pt(a[2],v);
-    if (P.empty()){ c3m_="the point: one value per variable, in the order x,y,z,w (or x=..,y=..)"; return undef; }
+    if (P.empty()) return c3fail("one value per variable: x,y,z,w order or x=1,y=2",2);
     const gen f0=c3at(F,v,P),pF=c3put(F,v,P),pd=c3put(g[jd],v,P);
     CL(is_zero(f0)?R_C3ON:R_C3OFF,"%p=%d",&pF,&f0);
-    if (!is_zero(f0)){ c3m_="the point is not on it: the equation fails there"; return undef; }
-    if (is_zero(c3at(g[jd],v,P))){ CL(R_C3DEN0,"%p%t=%p=0",&Fn[jd],&P,&pd); c3m_="the denominator is 0 at the point: no derivative there"; return undef; }
+    if (!is_zero(f0)) return c3fail("this point is not on the relation",2);
+    if (is_zero(c3at(g[jd],v,P))){ CL(R_C3DEN0,"%p%t=%p=0",&Fn[jd],&P,&pd); return c3fail("denominator 0 at this point: no derivative",2); }
     for (size_t i=0;i<ind.size();++i){
       const gen & gj=g[c3find(v,ind[i])];
       const gen r=c3at(-gj/g[jd],v,P),pj=c3put(gj,v,P);
-      CL(i?R_C3L:R_C3AT,"%p=-(%p)/(%p)=%d",&lab[i],&pj,&pd,&r);
+      const std::string tj=c3tv(gj,v,P),td=c3tv(g[jd],v,P);
+      CL(i?R_C3L:R_C3AT,"%p=-(%p)/(%p)=-(%s)/(%s)=%d",&lab[i],&pj,&pd,tj.c_str(),td.c_str(),&r);
       sym[i]=r;
     }
   }
@@ -229,16 +286,17 @@ static NOINL gen c3chain(const vecteur & a){
   const gen w=a[0];
   const vecteur sb=c3l(a[1]);
   vecteur iv,ix;
-  EACH(it,sb){ if (!is(*it,at_equal) || arg(*it,0).type!=_IDNT){ c3m_="the intermediate variables as x=..., y=..."; return undef; } iv.push_back(arg(*it,0)); ix.push_back(arg(*it,1)); }
+  EACH(it,sb){ if (!is(*it,at_equal) || arg(*it,0).type!=_IDNT) return c3fail("the inner functions: x=..., y=...",1); iv.push_back(arg(*it,0)); ix.push_back(arg(*it,1)); }
   vecteur pv=c3given(a,2)?c3l(a[2]):vecteur(0);
   if (pv.empty()){ const vecteur r=c3vars(gen(ix)); EACH(it,r) if (c3find(iv,*it)<0) pv.push_back(*it); }
-  EACH(it,pv) if (it->type!=_IDNT){ c3m_="the parameters: t, or s,t"; return undef; }
-  if (pv.empty() || pv.size()>2 || iv.size()<2 || iv.size()>3){ c3m_="two or three intermediate variables, one or two parameters"; return undef; }
+  EACH(it,pv) if (it->type!=_IDNT) return c3fail("the parameters: t, or s,t",2);
+  if (iv.size()<2 || iv.size()>3) return c3fail("two or three inner functions",1);
+  if (pv.empty() || pv.size()>2) return c3fail("one or two parameters: t, or s,t",2);
   const bool one=pv.size()==1;
   CL(R_C3GIVEN,"w=%p,%s",&w,c3sum("%p=%p",iv,ix,",").c_str());
   const vecteur wg=c3grad(w,iv),wn=c3pre("w",iv);
   vecteur at;
-  if (c3given(a,3)){ at=c3pt(a[3],pv); if (at.empty()){ c3m_="the parameter values: t=2, or s=1,t=0"; return undef; } }
+  if (c3given(a,3)){ at=c3pt(a[3],pv); if (at.empty()) return c3fail("the values: t=2, or s=1,t=0",3); }
   std::string ans;
   for (size_t k=0;k<pv.size();++k){
     const gen & p=pv[k];
@@ -269,7 +327,7 @@ static NOINL gen c3chain(const vecteur & a){
 // the gradient of f at P, with its steps; empty if P does not fit
 static NOINL vecteur c3gradP(const gen & f,const gen & Pg,vecteur & v,vecteur & P){
   v=c3fv(f,Pg); P=c3pt(Pg,v);
-  if (P.empty() || v.size()<2 || v.size()>3){ c3m_="the point: (a,b) or (a,b,c), one value per variable"; return vecteur(0); }
+  if (P.empty() || v.size()<2 || v.size()>3){ c3fail("the point: (a,b) or (a,b,c)",1); return vecteur(0); }
   const vecteur gs=c3grad(f,v),g=c3gat(gs,v,P);
   vecteur put; EACH(it,gs) put.push_back(c3put(*it,v,P));
   CL(R_C3GRAD,"grad(f)=%v",&gs);
@@ -278,26 +336,25 @@ static NOINL vecteur c3gradP(const gen & f,const gen & Pg,vecteur & v,vecteur & 
 }
 static NOINL gen c3dir(int kind,const vecteur & a){ // 0 a vector, 1 toward Q, 2 an angle in radians, 3 in degrees
   if (a.size()<3) return undef;
-  vecteur v,P;
-  const vecteur g=c3gradP(a[0],a[1],v,P);
-  if (g.empty()) return undef;
+  vecteur v=c3fv(a[0],a[1]),P=c3pt(a[1],v);
+  if (P.empty() || v.size()<2 || v.size()>3) return c3fail("the point: (a,b) or (a,b,c)",1);
   vecteur d;
-  if (kind==0){ d=c3l(c3x(a[2])); if (d.size()!=v.size()){ c3m_="the direction: a vector with one component per variable"; return undef; } CL(R_C3VEC,"v=%v",&d); }
+  if (kind==0){ d=c3l(c3x(a[2])); if (d.size()!=v.size()) return c3fail("one component per variable: (a,b) or (a,b,c)",2); CL(R_C3VEC,"v=%v",&d); }
   else if (kind==1){
     const vecteur Q=c3pt(a[2],v);
-    if (Q.empty()){ c3m_="Q: a point with one value per variable"; return undef; }
+    if (Q.empty()) return c3fail("Q: one value per variable, like P",2);
     d=c3sub(Q,P);
     CL(R_C3PQ,"v=Q-P=[%s]=%v",c3sum("%e-%q",Q,P,",").c_str(),&d);
-    if (c3zero(d)){ CL(R_C3SAME,"Q=P"); c3m_="Q is P: no direction"; return undef; }
+    if (c3zero(d)){ CL(R_C3SAME,"Q=P"); return c3fail("Q is P: no direction to move in",2); }
   }
   else {
-    if (v.size()!=2){ c3m_="an angle gives a direction in the plane: f(x,y)"; return undef; }
+    if (v.size()!=2) return c3fail("an angle is a direction for f(x,y) only",0);
     gen t=c3x(a[2]);
     if (kind==3){ const gen r=c3s(t*cst_pi/180); CL(R_C3DEG,"\xce\xb8=%pdeg=%p*pi/180=%p",&t,&t,&r); t=r; }
     d.push_back(c3s(cos(t,CTX))); d.push_back(c3s(sin(t,CTX)));
     CL(R_C3ANG,"u=[cos(\xce\xb8),sin(\xce\xb8)]=[cos(%p),sin(%p)]=%v",&t,&t,&d);
   }
-  if (c3zero(d)){ c3m_="the zero vector has no direction"; CL(R_C3VZ,"v=%v",&d); return undef; }
+  if (c3zero(d)){ CL(R_C3VZ,"v=%v",&d); return c3fail("the zero vector: no direction, |v|=0",2); }
   vecteur u=d;
   if (kind<2){
     const gen L=c3len(d);
@@ -305,9 +362,11 @@ static NOINL gen c3dir(int kind,const vecteur & a){ // 0 a vector, 1 toward Q, 2
     u=c3div(d,L);
     CL(R_C3L,"u=v/abs(v)=%v",&u);
   }
+  const vecteur g=c3gradP(a[0],a[1],v,P);
+  if (g.empty()) return undef;
   const gen r=c3dot(g,u);
-  CL(R_C3DOT,"D_u(f)=%s=%d",c3sum("(%p)(%p)",g,u).c_str(),&r);
-  return c3T("D_u(f)=%a",&r);
+  CL(R_C3DOT,"(D_u)(f)=%s=%d",c3sum("(%p)(%p)",g,u).c_str(),&r);
+  return c3T("(D_u)(f)=%a",&r);
 }
 
 static NOINL gen c3gradient(const vecteur & a){
@@ -319,7 +378,7 @@ static NOINL gen c3gradient(const vecteur & a){
   CL(R_C3MAG,"abs(grad(f))=%l=%d",&g,&L);
   if (is_zero(L)){
     CL(R_C3CRIT,"D_u(f)=grad(f)\xc2\xb7u=0");
-    c3m_="grad f = 0: the maximum rate is 0, no unique steepest direction"; return undef;
+    return c3fail("grad f=0 here: max rate 0, no steepest direction",1);
   }
   const vecteur u=c3div(g,L),mu=c3div(g,mL);
   CL(R_C3UP,"u=%v,D_u(f)=%p",&u,&L);
@@ -347,9 +406,9 @@ static NOINL gen c3base(const gen & f,const vecteur & v,const vecteur & P,vecteu
 static NOINL bool c3PQ(const vecteur & a,vecteur & v,vecteur & P,vecteur & Q,bool needQ){
   if (a.size()<2) return false;
   v=c3fv(a[0],a[1]); P=c3pt(a[1],v);
-  if (P.empty()){ c3m_="the base point: one value per variable"; return false; }
+  if (P.empty()){ c3fail("the base point: one value per variable",1); return false; }
   if (c3given(a,2)) Q=c3pt(a[2],v);
-  if (needQ && Q.empty()){ c3m_="the nearby point: one value per variable"; return false; }
+  if (needQ && Q.empty()){ c3fail("the nearby point: one value per variable",2); return false; }
   return true;
 }
 static NOINL gen c3lin(const vecteur & a){
@@ -363,15 +422,16 @@ static NOINL gen c3lin(const vecteur & a){
   CL(R_C3L,"df=%s=%d",c3sum("(%d)(%d)",gP,dx).c_str(),&df);
   CL(R_C3LIN,"f%t\xe2\x89\x88%d+(%d)=%d",&Q,&f0,&df,&L);
   const gen fQ=c3at(a[0],v,Q);
+  std::string b;
   if (!c3real(fQ)) CL(R_C3NOACT,"f%t",&Q);
-  else { char b[24]; snprintf(b,sizeof b,"%.6g",c3dbl(fQ-f0)); CL(R_C3ACT,"f%t-f%t=%s",&Q,&P,b); }
-  return c3T("df=%a,f%t\xe2\x89\x88%a",&df,&Q,&L);
+  else { b=c3g6(c3dbl(fQ-f0),4); /* (close values' difference: single precision keeps about 4 digits) */ CL(R_C3ACT,"f%t-f%t=%s",&Q,&P,b.c_str()); }
+  return !b.empty()?c3T("df=%a,f(Q)-f(P)=%s,f(Q)\xe2\x89\x88%a",&df,b.c_str(),&L):c3T("df=%a,f(Q)\xe2\x89\x88%a",&df,&L);
 }
 
 static NOINL gen c3quad(const vecteur & a){
   vecteur v,P,Q,gP;
   if (!c3PQ(a,v,P,Q,false)) return undef;
-  if (v.size()!=2){ c3m_="the quadratic approximation here is for f(x,y)"; return undef; }
+  if (v.size()!=2) return c3fail("the quadratic approximation: f(x,y)",0);
   const gen f=a[0];
   const gen f0=c3base(f,v,P,gP);
   vecteur h2(3),hv(3),hn(3); // f_xx, f_xy, f_yy: symbolic, at P, their names
@@ -401,7 +461,7 @@ static NOINL gen c3tplane(const vecteur & a,bool impl){
     const vecteur v=c3names("xy");
     vecteur pl=c3l(a[1]); if (pl.size()==3) pl.pop_back(); // (a, b, c: c is f(a,b))
     const vecteur P=c3pt(gen(pl),v);
-    if (P.empty() || !c3isnum(subst(f,gen(v),gen(P),false,CTX))){ c3m_="z = f(x,y) at (a,b)"; return undef; }
+    if (P.empty() || !c3isnum(subst(f,gen(v),gen(P),false,CTX))) return c3fail("z=f(x,y) at a point (a,b)",1);
     vecteur gP;
     const gen f0=c3base(f,v,P,gP);
     const gen hx=v[0]-P[0],hy=v[1]-P[1],z=c3s(f0+gP[0]*hx+gP[1]*hy);
@@ -412,14 +472,15 @@ static NOINL gen c3tplane(const vecteur & a,bool impl){
   const gen F=c3F(a[0]);
   const vecteur v=c3vars(F);
   const vecteur P=c3pt(a[1],v);
-  if (v.size()!=3 || P.empty()){ c3m_="F(x,y,z) = c at (a,b,c)"; return undef; }
+  if (v.size()!=3) return c3fail("an equation in x, y and z",0);
+  if (P.empty()) return c3fail("the point: (a,b,c)",1);
   CL(R_C3ONE,"F=%p",&F);
   const gen f0=c3at(F,v,P),pF=c3put(F,v,P);
   CL(is_zero(f0)?R_C3ON:R_C3OFF,"%p=%d",&pF,&f0);
-  if (!is_zero(f0)){ c3m_="the point is not on the surface"; return undef; }
+  if (!is_zero(f0)) return c3fail("this point is not on the surface",1);
   const vecteur gs=c3grad(F,v),g=c3gat(gs,v,P);
   CL(R_C3NORM,"grad(F)=%v,grad(F)%t=%v",&gs,&P,&g);
-  if (c3zero(g)){ c3m_="grad F = 0 there: no tangent plane from it"; return undef; }
+  if (c3zero(g)) return c3fail("grad F=0 here: no tangent plane from it",1);
   vecteur h; EACH(it,v) h.push_back(*it-P[it-v.begin()]);
   CL(R_C3TPI,"%s=0",c3sum("(%e)(%p)",g,h).c_str());
   const gen pl=c3dot(g,v),k=c3dot(g,P);
@@ -431,8 +492,8 @@ static NOINL gen c3err(const vecteur & a){
   vecteur v,P,Q,gP;
   if (a.size()<3 || !c3PQ(a,v,P,Q,false)) return undef;
   vecteur E=c3l(c3x(a[2]));
-  if (E.size()!=v.size()){ c3m_="the largest errors: one per variable, (0.1,0.2)"; return undef; }
-  EACHW(it,E){ if (!c3isnum(*it)){ c3m_="the errors: numbers"; return undef; } *it=abs(*it,CTX); }
+  if (E.size()!=v.size()) return c3fail("one largest error per variable: (0.1,0.2)",2);
+  EACHW(it,E){ if (!c3isnum(*it)) return c3fail("the errors: numbers",2); *it=abs(*it,CTX); }
   const gen f0=c3base(a[0],v,P,gP);
   vecteur ga; EACH(it,gP) ga.push_back(abs(*it,CTX));
   const vecteur dn=c3pre("d",v),fn=c3pre("f",v);
@@ -448,10 +509,27 @@ static NOINL gen c3err(const vecteur & a){
 }
 
 // related rates: the names' values and rates (equations name=value, a rate as r'=.. or r=..)
-static NOINL gen c3rname(const gen & g){ if (g.type==_IDNT) return g; const vecteur l=lidnt(g); return l.size()==1?l[0]:undef; }
+// a rate's name: r, r' (r's derivative), dr/dt, diff(r,t)
+static NOINL gen c3rname(const gen & g){
+  if (g.type==_IDNT) return g;
+  std::string s; // (the calculator's input reads dr/dt as d*r/(d*t): * and ( ) dropped, dr/dt again)
+  { const std::string t=c3p(g); for (size_t i=0;i<t.size();++i) if (!strchr("*()",t[i])) s+=t[i]; }
+  if (s.size()>4 && s[0]=='d' && s.compare(s.size()-3,3,"/dt")==0) return txt(s.substr(1,s.size()-4));
+  if (is(g,at_derive) && arg(g).type==_VECT) return c3rname(arg(g,0));
+  const vecteur l=lidnt(g); return l.size()==1?l[0]:undef;
+}
+// a value typed in degrees (9deg, which the form sends as 9*pi/180): in radians, the step shown
+static NOINL gen c3rad(const gen & n,const gen & x){
+  if (c3p(x).find("pi/180")==std::string::npos) return x;
+  const gen r=c3s(x);
+  CL(R_C3DEGR,"%p=%p=%p",&n,&x,&r);
+  return r;
+}
 static NOINL gen c3rates(const vecteur & a){
-  if (a.size()<4){ c3m_="the relation, the values, the rates, the rate to find"; return undef; }
+  if (a.size()<4) return c3fail("the relation, values, rates, the rate to find",0);
   const gen rel=a[0];
+  if (!is(rel,at_equal)) return c3fail("an equation with =, like V=pi*r^2*h",0);
+  CL(R_C3RELN,"%p",&rel);
   const gen L=is(rel,at_equal)?arg(rel,0):rel,R=is(rel,at_equal)?arg(rel,1):gen(0);
   const vecteur v=c3vars(rel);
   vecteur val(v.size(),undef),rt(v.size(),undef);
@@ -459,12 +537,12 @@ static NOINL gen c3rates(const vecteur & a){
     const vecteur l=c3l(a[pass]);
     EACH(it,l){
       const int j=is(*it,at_equal)?c3find(v,c3rname(arg(*it,0))):-1;
-      if (j<0){ c3m_=pass==2?"the rates as r'=1/2,h'=-1, names of the relation":"the values as r=3,h=8, names of the relation"; return undef; }
-      (pass==2?rt:val)[j]=c3x(arg(*it,1));
+      if (j<0) return c3fail(pass==2?"rates like r'=1/2 or dr/dt=1/2, names in it":"values like r=3,h=8: names in the relation",pass);
+      (pass==2?rt:val)[j]=c3rad(pass==2?c3T("%n'",&v[j]):v[j],c3x(arg(*it,1)));
     }
   }
   const int ju=c3find(v,c3rname(a[3]));
-  if (ju<0){ c3m_="the rate to find: a name in the relation (V, or V')"; return undef; }
+  if (ju<0) return c3fail("the rate to find: V, V' or dV/dt",3);
   // d/dt of each side, every name a function of t: before any value goes in
   vecteur pp; EACH(it,v) pp.push_back(c3T("%n'",&*it));
   gen dL=0,dR=0;
@@ -477,7 +555,7 @@ static NOINL gen c3rates(const vecteur & a){
   int miss=-1;
   for (size_t j=0;j<v.size();++j) if (is_undef(val[j])){
     if (!dep(dL-dR,v[j])){ val[j]=v[j]; continue; } // (not needed: V in V' = 2 pi r h r' + ...)
-    if (miss>=0){ c3m_="give the values of all the names but one"; return undef; }
+    if (miss>=0) return c3fail("the values of all the names but one",1);
     miss=(int)j;
   }
   if (miss>=0){
@@ -485,7 +563,7 @@ static NOINL gen c3rates(const vecteur & a){
     const vecteur sv=c3l(_solve(makesequence(symbolic(at_equal,makesequence(subst(L,gen(kn),gen(kv),false,CTX),subst(R,gen(kn),gen(kv),false,CTX))),v[miss]),CTX));
     vecteur pos;
     EACH(it,sv) if (c3real(*it) && c3dbl(*it)>0) pos.push_back(c3s(*it));
-    if (pos.empty()){ c3m_="no positive value of the missing name fits the relation"; return undef; }
+    if (pos.empty()) return c3fail("no positive value fits for the missing name",1);
     val[miss]=pos[0];
     CL(pos.size()>1?R_C3MISS2:R_C3MISS,"%n=%d",&v[miss],&pos[0]);
   }
@@ -495,18 +573,33 @@ static NOINL gen c3rates(const vecteur & a){
   const gen pL=c3put(dL,nm,vl),pR=c3put(dR,nm,vl);
   CL(R_C3PUTV,"%p=%p",&pL,&pR);
   const gen D=c3s(subst(dL-dR,gen(nm),gen(vl),false,CTX));
-  const gen c=c3s(derive(D,pp[ju],CTX)),r=c3s(-subst(D,pp[ju],0,false,CTX)/c);
-  if (is_zero(c)){ c3m_="the unknown rate drops out at these values"; return undef; }
+  const gen c=c3s(derive(D,pp[ju],CTX)),r0=c3s(-subst(D,pp[ju],0,false,CTX)),r=c3s(r0/c);
+  if (is_zero(c)) return c3fail("the unknown rate drops out at these values",2);
+  CL(R_C3ISO,"%w*%p=%p",&c,&pp[ju],&r0);
   CL(R_C3SOLR,"%p=%d",&pp[ju],&r);
+  if (c3given(a,4)){ const gen u=a[4].type==_STRNG?txt(*a[4]._STRNGptr):a[4]; CL(R_C3UNITS,"%p=%a*(%p)",&pp[ju],&r,&u); return c3T("%p=%a*(%p)",&pp[ju],&r,&u); }
   return c3T("%p=%a",&pp[ju],&r);
 }
 
-// a Calc 3 call: its kind (1..13), its arguments in a; 0 if g is none
+// chaing(w,x(..),y(..),z(..),P): P is t, s,t, t=2 or s=1,t=0 (the names, or the names and their values)
+static NOINL gen c3chaing(const vecteur & a){
+  if (a.size()<5) return undef;
+  vecteur sb;
+  static const char * const xyz[]={"x","y","z"};
+  for (int i=1;i<4;++i) if (c3given(a,i)) sb.push_back(symbolic(at_equal,makesequence(txt(xyz[i-1]),a[i])));
+  const vecteur pl=c3l(a[4]); vecteur pn,pa; bool eq=false;
+  EACH(it,pl){ if (is(*it,at_equal)){ eq=true; pn.push_back(arg(*it,0)); pa.push_back(*it); } else pn.push_back(*it); }
+  vecteur b; b.push_back(a[0]); b.push_back(gen(sb)); b.push_back(gen(pn)); b.push_back(eq?gen(pa):gen(0));
+  const gen r=c3chain(b);
+  if (c3bad_>=2) c3bad_=4; // (the parameters' field)
+  return r;
+}
+// a Calc 3 call: its kind (1..14), its arguments in a; 0 if g is none
 static NOINL int c3call(const gen & g,vecteur & a){
   if (!is(g,at_of) || arg(g).type!=_VECT || arg(g)._VECTptr->size()!=2) return 0;
-  static const char * const N[]={"impl3","chain3","dirv","dirq","dirr","dirdg","grad3","lin3","quad3","tplane","tplanei","err3","rates3"};
+  static const char * const N[]={"impl3","chain3","dirv","dirq","dirr","dirdg","grad3","lin3","quad3","tplane","tplanei","err3","rates3","chaing"};
   int k=0;
-  for (int i=0;i<13 && !k;++i) if (named(arg(g,0),N[i])) k=i+1;
+  for (int i=0;i<14 && !k;++i) if (named(arg(g,0),N[i])) k=i+1;
   if (!k) return 0;
   const gen & x=arg(g,1);
   a=x.type==_VECT && x.subtype==_SEQ__VECT?*x._VECTptr:vecteur(1,x);
@@ -518,7 +611,8 @@ static NOINL bool c3hasdec(const gen & g){
   return g.type==_SYMB && c3hasdec(g._SYMBptr->feuille);
 }
 static NOINL gen c3run(int k,const vecteur & a){
-  c3m_=0; c3dec_=c3hasdec(gen(a));
+  c3m_=0; c3bad_=-1; c3dec_=c3hasdec(gen(a));
+  if (k!=13) c3fsteps(k);
   switch (k){
   case 1: return c3impl(a);
   case 2: return c3chain(a);
@@ -528,6 +622,7 @@ static NOINL gen c3run(int k,const vecteur & a){
   case 9: return c3quad(a);
   case 10: case 11: return c3tplane(a,k==11);
   case 12: return c3err(a);
+  case 14: return c3chaing(a);
   default: return c3rates(a);
   }
 }
@@ -541,6 +636,10 @@ static NOINL bool c3_steps(const gen & input){
 // the answer of a Calc 3 call (its steps worked out and dropped); false: g is none
 bool steps_c3_answer(gen & g,const char ** msg,GIAC_CONTEXT){
   *msg=0;
+  if (!c3checking_ && c3cin_ && !is_undef(*c3cin_) && *c3cin_==g){ // (the form's check just worked it out)
+    g=*c3cout_; *msg=c3cmsg_; *c3cin_=undef;
+    return true;
+  }
   vecteur a;
   ctx_=contextptr;
   const int k=c3call(g,a);
@@ -555,6 +654,29 @@ bool steps_c3_answer(gen & g,const char ** msg,GIAC_CONTEXT){
   g=r;
   return true;
 }
+// (focus_menu.cc) a form's call worked out before it is run: -1 if it has an answer, else the field its error is
+// about (its message in *msg; 99: none in particular)
+extern "C" bool khicas_implicit_mult(char * line,int maxlen); // (tiinput_glue.cc: the console's pre-pass)
+int steps_c3_check(const char * call,const char ** msg,GIAC_CONTEXT){
+  char buf[1024];
+  if (strlen(call)>=sizeof buf-1) return -1;
+  strcpy(buf,call);
+  khicas_implicit_mult(buf,sizeof buf);
+  gen g(buf,contextptr);
+  if (!c3cin_){ c3cin_=new gen; c3cout_=new gen; }
+  *c3cin_=g;
+  *msg=0;
+  c3checking_=true;
+  const bool r=steps_c3_answer(g,msg,contextptr);
+  c3checking_=false;
+  *c3cout_=g; c3cmsg_=*msg;
+  if (!r){ *c3cin_=undef; return -1; }
+  if (!*msg) return -1;
+  *c3cin_=undef;
+  return c3bad_>=0?c3bad_:99;
+}
+extern giac::context * contextptr; // (main.cc; the host build: tools/hostgiac/driver.cc)
+int steps_c3_check_ui(const char * call,const char ** msg){ return steps_c3_check(call,msg,contextptr); }
 // the problem's header on the steps page: the function, equation or relation as typed
 static NOINL gen c3_problem(const gen & input){
   vecteur a;

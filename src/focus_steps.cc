@@ -296,7 +296,7 @@ static int steps_able(const char * s, const char * ans) {
   if (starts(s, "implicitdiff(")) return 1;
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
   { // (the Calc 3 menu's tools, steps_c3.inc)
-    static const char * const c3[] = {"impl3(", "chain3(", "dirv(", "dirq(", "dirr(", "dirdg(", "grad3(", "lin3(", "quad3(", "tplane(", "tplanei(", "err3(", "rates3("};
+    static const char * const c3[] = {"impl3(", "chain3(", "dirv(", "dirq(", "dirr(", "dirdg(", "grad3(", "lin3(", "quad3(", "tplane(", "tplanei(", "err3(", "rates3(", "chaing("};
     for (unsigned k = 0; k < sizeof(c3) / sizeof(*c3); ++k) if (starts(s, c3[k])) return 1;
   }
 #endif

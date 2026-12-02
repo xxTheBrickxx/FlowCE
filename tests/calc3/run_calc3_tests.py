@@ -4,7 +4,7 @@ tools/personal/hostbuild.sh), on the path the calculator's console takes (-k: Kh
 answer_before, steps_c3.inc). Each case's fields become the call exactly as focus_menu.cc's af_call builds
 it for a Calc 3 form (form_call below mirrors it). With --steps, each case's steps are printed too.
 usage (Windows):  python tests/calc3/run_calc3_tests.py [--steps] [cases.txt]"""
-import os, pathlib, subprocess, sys
+import os, pathlib, re, subprocess, sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 DISTRO = os.environ.get('FLOWCE_WSL', 'Ubuntu-24.04')
@@ -14,7 +14,10 @@ def form_call(tool, fields):
     """focus_menu.cc af_call, k >= AF_C3: name(field,field,...); an empty field 0; a point (3,4) as [3,4];
     a list with a comma outside parentheses (x=1,y=2) as [x=1,y=2]"""
     out = []
-    for v in fields:
+    for i, v in enumerate(fields):
+        v = re.sub(r'(?<![A-Za-z])deg(?![A-Za-z(])', '*pi/180', v)  # (a value in degrees: 9deg)
+        if tool == 'rates3' and i == 4 and v:  # (units: as typed, a string)
+            out.append('"' + v + '"'); continue
         if not v:
             out.append('0'); continue
         d, top, wrap = 0, False, v[0] == '('

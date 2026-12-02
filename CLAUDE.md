@@ -13,6 +13,19 @@ When the user says **"Here's my next unit recap"**, do the steps below in order.
 
 Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A new unit appends a digit.
 
+### Calc 3 menus and the Test Guide (src/focus_menu.cc)
+- Lists are nodes `C3N[12]` (node 0: more > Calc 3; node 1: Test Guide, topics in the recap's order with question
+  counts). Each row: `C3T[node][row]` = a form index (>= 0, `AF_C3 + i`) or `-1 - node` (a sub-list); `C3P` = a
+  pre-fill (`C3PRE`: fields as `<role digit><text>` lines, roles F G A B X = 0..4, and what the symbols mean).
+  clear in a list goes back up (`c3up` stack). Forms: `C3_SPEC`/`C3_NAME` (14: impl3 ... rates3, chaing).
+- In a form: F1-F4 and math open the main screen's cards (insert at the caret), F5 the formula card (one table,
+  `C3FML` in steps_c3.inc, also the steps' first step). enter on the last field runs `steps_c3_check_ui` first: an
+  error shows at its field (`c3fail(msg, field)`); the console reuses that answer (no second computation).
+- A field keeps its text across forms only if the next form uses that role for the same field code (`af_kind`).
+- Input goes through the TI pre-pass: every letter is its own variable (dr/dt = d*r/(d*t), handled; `deg` is
+  rewritten to `*pi/180` by af_call; units are passed as a string). Capitals: alpha, alpha, 2nd, letter, alpha.
+- CEmu check of the whole guide: `bash tests/calc3/cemu_guide.sh <bundle.b84> <tag>` (about 40 min).
+
 ## 1. Check existing coverage first
 - Read the recap, list each problem type. For each, check what already exists: upstream's menus
   (`src/focus_menu.cc`: `m_calc`, `m_apps`, vectors `m_vapps`), giac commands, and earlier units' tools.

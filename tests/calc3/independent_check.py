@@ -53,5 +53,19 @@ check('L', f3.subs({x: 3, y: 4}) + df, Rational(4998, 1000))
 rt, ht = symbols('rt ht')
 Vt = diff(pi*r**2*h, r)*rt + diff(pi*r**2*h, h)*ht
 check("V'", Vt.subs({r: 3, h: 8, rt: Rational(1, 2), ht: -1}), 15*pi)
+
+# --- the Test Guide's nine CEmu problems not covered above
+from sympy import cos, sin, symbols as _sy
+th = _sy('th')
+G = x**2 + y**2 + z**2 - 14
+check('z_x at (1,2,3)', (-diff(G, x) / diff(G, z)).subs({x: 1, y: 2, z: 3}), Rational(-1, 3))
+check('z_y at (1,2,3)', (-diff(G, y) / diff(G, z)).subs({x: 1, y: 2, z: 3}), Rational(-2, 3))
+wp = (x**2 + y**2).subs({x: r*cos(th), y: r*sin(th)})
+check('polar w_r', simplify(diff(wp, r)), 2*r)
+check('polar w_theta', simplify(diff(wp, th)), 0)
+f4 = x**2*y
+g4 = Matrix([diff(f4, x), diff(f4, y)]).subs({x: 1, y: 2})
+check('D_u at 60 degrees', g4.dot(Matrix([cos(pi/3), sin(pi/3)])), (4 + sqrt(3))/2)
+check('frustum dV/dt', (pi/3*(diff(h*(x**2+x*y+y**2), h)*3 + diff(h*(x**2+x*y+y**2), x)*2 + diff(h*(x**2+x*y+y**2), y)*(-1))).subs({x: 12, y: 5, h: 8}), 325*pi)
 print('all independent checks passed' if not fails else f'{fails} FAILED')
 raise SystemExit(1 if fails else 0)

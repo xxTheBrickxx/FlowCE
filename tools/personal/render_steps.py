@@ -25,6 +25,7 @@ def ppm2png(src, dst):
     ch = lambda t, p: struct.pack('>I', len(p)) + t + p + struct.pack('>I', zlib.crc32(t + p) & 0xffffffff)
     open(dst, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 9)) + ch(b'IEND', b''))
 
+sys.stdout.reconfigure(encoding='utf-8')
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 for n, call in enumerate(sys.argv[2:]):
     tmp = out / f'_ppm{n}'; tmp.mkdir(exist_ok=True)
