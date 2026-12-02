@@ -125,6 +125,68 @@ static const c3pre C3PRE[] = {
   {"0P=I^2*R\n3P", "P: power, I: current, R: resistance"}, {"0a=v^2/r\n3a", "a: centripetal accel., v: speed, r: radius"},
   {"0I=m*r^2\n3I", "I: moment of inertia, m: mass, r: distance"}, {"0P*V=n*R*T\n3T", "n: moles, R: gas constant, T: temperature"},
 };
+#define C3NN 12
+#endif
+#ifdef FLOWCE_PHYS
+// the Physics edition (AP Physics C: Mechanics; more > Physics, open at launch): the guide's lists in a tree (C3N,
+// node 0 the Physics list), as the Calc 3 unit's. A row: a problem's form (>= 0: steps_ph.inc's PH[] row, 0-based,
+// AF_C3 + it), a list (-1 - its node), a concept card (<= -100: PHC[-100 - it]); a row with a template (the math
+// tools) inserts it on the edit line; one with an action (Graph) does it. Each problem: pick the family (how it
+// looks on paper), the situation, then what to find: the form asks only for what that needs
+#define R_(pv, label) {0, 0, pv, label, 0, 0}
+static const fm_item c3n0[] = { R_("p", "Collisions and momentum..."), R_("f'", "Physics Math Tools...") };
+static const fm_item c3n1[] = { R_("v'", "It bounces or hits a surface..."), R_("F(t)", "I have a force graph or F(t)..."),
+  R_("v", "They stick together..."), R_("v'", "They bounce apart (in a line)..."), R_("\xce\xb8", "They collide at an angle..."),
+  R_("0", "Explodes, recoils, pushes apart..."), R_("1,2", "It happens in stages..."), R_("?", "Which is bigger? Concepts...") };
+static const fm_item c3n2[] = { R_("+up", "Hits a floor (up +)..."), R_("+R", "Hits a wall, puck reverses..."),
+  R_("h", "Dropped from a height..."), R_("v_f", "Forces given: velocity after") };
+static const fm_item c3n3[] = { R_("dp", "p_f - p_i (vector change)"), R_("|dp|", "|p_f - p_i| (size of change)"),
+  R_("d|p|", "|p_f| - |p_i| (change of size)"), R_("F", "Average net force"), R_("F_c", "Floor's average force"),
+  R_("J_c", "Floor's impulse, no time given"), R_("v_f", "Velocity after, from J"), R_("dt", "Contact time, from F") };
+static const fm_item c3n4[] = { R_("dp", "p_f - p_i (vector change)"), R_("|dp|", "|p_f - p_i| (size of change)"),
+  R_("d|p|", "|p_f| - |p_i| (change of size)"), R_("F", "Impulse and average force"), R_("v_f", "Velocity after, from J") };
+static const fm_item c3n5[] = { R_("J", "Impulse from the heights"), R_("F_c", "Floor's average force"),
+  R_("h", "Rebound height, from speed"), R_("v", "Impact speed, from height") };
+static const fm_item c3n6[] = { R_("J", "F(t) formula: impulse"), R_("v_f", "F(t) formula: velocity after"),
+  R_("J", "Graph points: impulse"), R_("v_f", "Graph points: velocity after"), R_("W", "Graph points: net work"),
+  R_("|F|", "Graph of |F|: with direction"), R_("F", "v(t) given: F = m dv/dt"), R_("W", "Net work from two speeds"),
+  R_("W", "Work of F(x): integral"), R_("v_f", "F(x): speed after") };
+static const fm_item c3n7[] = { R_("v", "Velocity after (together)"), R_("K", "Kinetic energy lost"),
+  R_("m_2", "Find m_2 (backward)"), R_("v_1", "Find v_1 (backward)"), R_("v_2", "Find v_2 (backward)"),
+  R_("v", "Skateboarder jumps on board") };
+static const fm_item c3n8[] = { R_("v'", "Elastic: both velocities after"), R_("v_2f", "One after known: the other"),
+  R_("v_1f", "v_2f known: find v_1f"), R_("?", "Which hits harder? (concept)"), R_("?", "Equal, heavy, light (concept)") };
+static const fm_item c3n9[] = { R_("v", "They stick: velocity after"), R_("v_2f", "One velocity after known"),
+  R_("?", "Is this outcome possible?"), R_("p_x", "Outside impulse on one axis"), R_("v", "A vector: size, direction") };
+static const fm_item c3n10[] = { R_("v_2", "Two pieces (rest or moving)"), R_("v_3", "Three pieces, in a plane"),
+  R_("V", "Gun: speed vs the gun"), R_("V", "Thrown at an angle: recoil"), R_("U", "A spring pushes them apart"),
+  R_("v_cm", "Center of mass velocity"), R_("v_cm", "v_cm after outside impulse"), R_("K", "Recoil energy K = p^2/2m"),
+  R_("v", "Diver jumps off a boat") };
+static const fm_item c3n11[] = { R_("1,2", "Elastic hit, then it sticks"), R_("x", "Max compression (2 carts)"),
+  R_("F(x)", "Spring force law F(x)"), R_("h", "Ballistic pendulum: height"), R_("v", "Ballistic pendulum: speed"),
+  R_("F", "Dart: range, speed, force"), R_("k", "Spring launch, then sticks") };
+static const fm_item c3n12[] = { R_("F", "Which feels more force?"), R_("J", "Bounce or stick: bigger J?"),
+  R_("|v|", "Speed vs velocity, dp"), R_("dt", "Longer time, smaller force"), R_("+", "Which vector diagram works?"),
+  R_("p_x", "Outside impulse on one axis"), R_("v_cm", "Explosion: why v_cm stays"), R_("v'", "Equal, heavy, light masses"),
+  R_("v", "Max compression: shared v"), R_("p", "When is p conserved?") };
+#undef R_
+static const fm_item c3n13[] = { // the Physics Math Tools: FlowCE's own (templates for the edit line, the graph)
+  {"solve(,x)", 3, 0, "Solve an equation for x", 0, 0}, {"solve(=,)", 3, 0, "Rearrange: solve for a letter", 0, 0},
+  {"solve([,],[x,y])", 9, 0, "Solve two equations", 0, 0}, {"diff(,t)", 3, 0, "Derivative d/dt", 0, 0},
+  {"integrate(,t,,)", 5, 0, "Definite integral dt", 0, 0}, {"integrate(,x)", 3, 0, "Antiderivative", 0, 0},
+  {0, 0, "v", "Vector: components, size, angle", 0, 0}, {"sqrt(()^2+()^2)", 9, 0, "Size from components", 0, 0},
+  {"*pi/180", 0, 0, "Degrees to radians", 0, 0}, {"sin(*pi/180)", 8, 0, "sin of degrees (cos: edit)", 0, 0},
+  {"atan()*180/pi", 8, 0, "Inverse tan, in degrees", 0, 0}, {"evalf()", 1, 0, "Decimal value", 0, 0},
+  {"*10^()", 1, 0, "Scientific notation", 0, 0}, {0, 0, "y=", "Graph the line (y in x)", 0, FA_GRAPH} };
+static const signed char C3T[14][14] = { {-2, -14}, {-3, -7, -8, -9, -10, -11, -12, -13}, {-4, -5, -6, 8},
+  {0, 1, 2, 3, 4, 5, 6, 7}, {13, 14, 15, 16, 17}, {9, 10, 11, 12}, {18, 19, 20, 21, 22, 23, 24, 25, 26, 27},
+  {28, 29, 30, 31, 32, 28}, {33, 34, 35, -100, -107}, {36, 37, 38, 39, 40}, {41, 42, 43, 44, 45, 46, 47, 48, 41},
+  {49, 50, 51, 52, 53, 54, 55}, {-100, -101, -102, -103, -104, -105, -106, -107, -108, -109},
+  {0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0} };
+#define C3NN 14
+#endif
+#ifndef C3NN
+#define C3NN 0
 #endif
 #ifdef FLOWCE_STEPS
 // the calculus card's applications (steps.cc): each card shows its integral; a, b left empty: where
@@ -169,6 +231,9 @@ static const fm_item m_sym[] = { // what the keypad has no key for, or hides beh
 static const fm_item m_more[] = {
 #ifdef FLOWCE_CALC3
   {0, 0, 0, "Calc 3", "Sets 32-38", FA_C3}, // (the personal edition's unit)
+#endif
+#ifdef FLOWCE_PHYS
+  {0, 0, 0, "Physics", "collisions, math tools", FA_C3}, // (the Physics edition's guide)
 #endif
   {0, 0, 0, "Graph", "line or answer", FA_GRAPH},
   {0, 0, 0, "All commands", "search", FA_CATALOG},
@@ -218,6 +283,11 @@ static const fm_menu M_VAPPS = {0, 1, N(m_vapps), m_vapps}; // (a list, each its
 static const fm_menu C3N[12] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {0, 1, N(c3n2), c3n2}, {0, 1, N(c3n3), c3n3},
   {0, 1, N(c3n4), c3n4}, {0, 1, N(c3n5), c3n5}, {0, 1, N(c3n6), c3n6}, {0, 1, N(c3n7), c3n7}, {0, 1, N(c3n8), c3n8},
   {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11} }; // (lists: each row its form or a list)
+#endif
+#ifdef FLOWCE_PHYS
+static const fm_menu C3N[C3NN] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {0, 1, N(c3n2), c3n2}, {0, 1, N(c3n3), c3n3},
+  {0, 1, N(c3n4), c3n4}, {0, 1, N(c3n5), c3n5}, {0, 1, N(c3n6), c3n6}, {0, 1, N(c3n7), c3n7}, {0, 1, N(c3n8), c3n8},
+  {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11}, {0, 1, N(c3n12), c3n12}, {0, 1, N(c3n13), c3n13} };
 #endif
 #define CALC_MENU {2, 3, N(m_calc), m_calc, 1}
 #else
@@ -310,7 +380,7 @@ static signed char PLV[60];
 // The fixed menus' previews (the F-keys' cards, the applications'), kept once laid out: laying them
 // out again took a third of the calculus card's opening. Given back when the heap runs out.
 struct kept { mi_layout * L; short w, h; signed char lv[16]; };
-enum { NKEPT = 12 }; // (the six tabs' cards; the applications', the vectors' card, its forms; the Calc 3 lists: sub_slot 3-5, KP[9-11])
+enum { NKEPT = 12 + (C3NN > 12 ? C3NN - 12 : 0) }; // (the six tabs' cards; the applications', the vectors' card, its forms; the Calc 3 lists: sub_slot 3-5, KP[9-11])
 static kept * KP[NKEPT];
 static void drop_pl() { // PL let go (kept ones stay)
   for (int c = 0; c < NKEPT; ++c) if (PL && KP[c] && PL == KP[c]->L) { PL = 0; return; }
@@ -1526,6 +1596,9 @@ const char * focus_units(int idx) {
 // one, the applications' card again. The values stay for the next form (the volume of the region
 // whose area was just found); a line typed before the menu goes in the first field.
 const char * focus_form_line;
+#ifdef FLOWCE_PHYS
+int focus_guide_start; // (console.cc: set at launch, the popover opens on the Physics guide)
+#endif
 enum { AF_F, AF_G, AF_A, AF_B, AF_X, AF_W = 64, AF_TOP = 28, AF_RH = 28, AF_BOT = 22 };
 static char af_val[5][AF_W];     // the curve, the other curve, the bounds, the axis
 static signed char af_last = -1; // the application the axis was typed for (each has its own)
@@ -1534,6 +1607,10 @@ struct af_field { char role; const char * word, * var, * empty, * hint; }; // em
 // field c of an application: 1 2 its curves, a b its bounds (empty: where the curves meet), c f its
 // curve, A B its bounds, y x its axis (empty: y = 0, x = 0)
 static const af_field & af_field_of(char c) {
+#ifdef FLOWCE_PHYS
+  extern af_field ph_fld_[5]; // (the open problem's fields: ph_fields)
+  if (c >= '5' && c <= '9') return ph_fld_[c - '5'];
+#endif
 #ifdef FLOWCE_CALC3
 #define C3_CODES "FDKWXTVGHUIRNJOZCYghmekjln"
 #else
@@ -1623,7 +1700,7 @@ static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength
   "pn(", "lines(", "tanline(", "arclen(", "arcparam(", "posvel(", "meets(", "oncurve(", "line2p(", "param(", "domr(" C3_NAME};
 #define AF_LABEL(k) C3_LABEL(k, (k) >= AF_VEC ? m_vapps[(k) - AF_VEC].label : m_apps[k].label)
 #else
-#ifdef FLOWCE_CALC3
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
 enum { AF_VEC = 99, AF_C3 = 6 };
 #else
 enum { AF_VEC = 99, AF_C3 = 99 };
@@ -1632,11 +1709,56 @@ static const char * const AF_SPEC[] = {"12ab", "12aby", "12abx", "cAB", "cABy", 
 static const char * const AF_NAME[] = {"area(", "volume(", "volume(", "arclength(", "surfacearea(", "average(" C3_NAME};
 #define AF_LABEL(k) C3_LABEL(k, m_apps[k].label)
 #endif
+#ifdef FLOWCE_PHYS
+#undef C3_LABEL
+#undef AF_LABEL
+static char af_title_[48]; // (the Physics form's title: its row, its axis)
+#define af_title af_title_ // (the formula card's title)
+#define AF_LABEL(k) ((k) >= AF_C3 ? (const char *)af_title_ : m_apps[k].label)
+#ifdef FLOWCE_PHYS
+// (the Physics edition) the open problem's fields, read from its row (steps_ph.inc: name~word~label~default~hint):
+// codes '5'-'9', each its own role (its place in the form); ph_name: the name each role was typed for (a value is
+// kept for the next form that asks for the same quantity: going back, editing one given, computing again)
+int steps_ph_check_ui(const char * call, const char ** msg); // steps_ph.inc (the app's context)
+const char * steps_ph_part(int k, int part);
+af_field ph_fld_[5];
+static char ph_str[5][4][52], ph_spec[6], ph_name[5][12], ph_cur[5][12];
+static signed char ph_row; // (the problem open: PH[] row, 1-based)
+static void ph_fields(int row) {
+  const char * f = steps_ph_part(row, 1);
+  int n = 0;
+  while (f && *f && n < 5) {
+    char part[5][52] = {{0}};
+    for (int j = 0; j < 5; ++j) {
+      int k = 0;
+      while (*f && *f != '~' && *f != ';') { if (k < 51) part[j][k++] = *f; ++f; }
+      part[j][k] = 0;
+      if (*f == '~') ++f; else break;
+    }
+    if (*f == ';') ++f;
+    const char * nm = part[0][0] && strchr("^#@$", part[0][0]) ? part[0] + 1 : part[0];
+    strncpy(ph_cur[n], nm, 11); ph_cur[n][11] = 0;
+    strcpy(ph_str[n][0], part[1]); strcpy(ph_str[n][1], part[2]); strcpy(ph_str[n][3], part[4]);
+    if (part[3][0]) { strcpy(ph_str[n][2], "empty: "); strncat(ph_str[n][2], part[3], 40); }
+    af_field & d = ph_fld_[n];
+    d.role = (char)n; d.word = ph_str[n][0][0] ? ph_str[n][0] : 0; d.var = ph_str[n][1];
+    d.empty = part[3][0] ? ph_str[n][2] : 0; d.hint = ph_str[n][3];
+    ph_spec[n] = (char)('5' + n);
+    ++n;
+  }
+  ph_spec[n] = 0;
+  ph_row = (signed char)row;
+}
+#endif
+#define AF_SP(k) ((k) >= AF_C3 ? (const char *)ph_spec : AF_SPEC[k])
+#else
+#define AF_SP(k) AF_SPEC[k]
+#endif
 
 // application k's call from its fields; 0 (*bad: the field to fill first, af_err why) if one is missing
 static const char * af_call(int k, int * bad) {
   static char c[16 + 10 * AF_W];
-  const char * sp = AF_SPEC[k];
+  const char * sp = AF_SP(k);
   const bool a = af_val[AF_A][0], b = af_val[AF_B][0];
   for (int i = 0; sp[i]; ++i) { // needed, or a bound without the other
     const af_field & f = af_field_of(sp[i]);
@@ -1646,7 +1768,28 @@ static const char * af_call(int k, int * bad) {
       return 0;
     }
   }
+#ifdef FLOWCE_PHYS
+  if (k >= AF_C3) c[0] = 0; else
+#endif
   strcpy(c, AF_NAME[k]);
+#ifdef FLOWCE_PHYS
+  if (k >= AF_C3) { // (a Physics problem: phy(row,"field",...): each field as typed, in a string; v_0 as v0, one name)
+    char * e = c + strlen(c);
+    e += sprintf(e, "phy(%d", (int)ph_row);
+    for (int i = 0; sp[i]; ++i) {
+      const char * v = af_val[af_field_of(sp[i]).role];
+      *e++ = ','; *e++ = '"';
+      for (int j = 0; v[j]; ++j) {
+        if (v[j] == '"') continue;
+        if (v[j] == '_' && j && isalpha((unsigned char)v[j - 1]) && (isalpha((unsigned char)v[j + 1]) || (v[j + 1] >= '0' && v[j + 1] <= '9'))) continue;
+        *e++ = v[j];
+      }
+      *e++ = '"';
+    }
+    *e++ = ')'; *e = 0;
+    return c;
+  }
+#endif
 #ifdef FLOWCE_CALC3
   if (k >= AF_C3) for (int i = 0;; ++i) { // (each field one argument: a point (3,4) as [3,4], a list x=1,y=2 as [x=1,y=2]; empty: 0)
     if (!sp[i]) { strcat(c, ")"); return c; }
@@ -1746,13 +1889,13 @@ static void af_layout(const char * sp, int i, int caret) {
 // the form's rows [b, e) in the band being drawn (all: with the card)
 static void af_band(int b, int e, int all) {
   const int k = af_k, sel = af_sel;
-  const char * sp = AF_SPEC[k];
+  const char * sp = AF_SP(k);
   const int n = strlen(sp), fx = px + (IN == 2 ? 124 : 100), fw = pw - (IN == 2 ? 134 : 110), hy = py + ph - AF_BOT; // (TI look: wider letters)
   if (e <= py) return;
   if (all) { // the card, the application's name
     card_bg();
     ui_draw_text(&ui_tb12, AF_LABEL(k), -1, px + 12, py + 20, ui_ramp(1, UC_INK, UC_CARD), 0);
-#ifdef FLOWCE_CALC3
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
     if (k >= AF_C3) { // (F5: the formula card)
       const int fw5 = ui_text_width(&ui_tr10, "formula", -1);
       ui_draw_text(&ui_tb10, "F5", -1, px + pw - 18 - fw5 - ui_text_width(&ui_tb10, "F5", -1), py + 20, ui_ramp(1, UC_ACC, UC_CARD), 0);
@@ -1819,7 +1962,7 @@ static void af_paint(int y0, int y1, int all) {
   }
 }
 
-#ifdef FLOWCE_CALC3
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
 // the formula card (F5 in a Calc 3 form): the form's title, the variation's symbols (C3PRE), the tool's formula (one
 // table: steps_c3.inc, its steps' first step too); '$' lines math, the others text. Any key: the form again
 const char * steps_c3_formula(int k); // steps_c3.inc
@@ -1851,11 +1994,28 @@ static void c3fc_band(int b, int e) {
   ui_draw_text(&ui_tr10, "any key: back to the form", -1, px + 14, py + ph - 8, ui_ramp(1, UC_ACC, UC_CARD), 0);
 }
 static void c3fc_over(int b, int e) { c3fc_band(b, e); }
+#ifdef FLOWCE_PHYS
+const char * steps_ph_concept(int i); // steps_ph.inc: a concept card's text
+static signed char ph_concept = -1; // (the card shows concept i, over a list: no form to repaint after it)
+static void ph_card_text(int k) { // the axis, then the problem's card (or the concept's)
+  if (ph_concept >= 0) { const char * t = steps_ph_concept(ph_concept); if (t) strcpy(c3fc, t); return; }
+  const int row = k - AF_C3 + 1;
+  const char * ax = steps_ph_part(row, 0);
+  strcpy(c3fc, !strcmp(ax, "up|down") ? "axis: up is +, down is -\n" : !strcmp(ax, "right|left") ? "axis: right is + (or the first motion)\n"
+    : !strcmp(ax, "2d") ? "axes: x east +, y north +\n" : "");
+  const char * f = steps_ph_part(row, 4);
+  if (f && strlen(c3fc) + strlen(f) < sizeof c3fc) strcat(c3fc, f);
+}
+#endif
 static void c3_formula_card(int k) {
   c3fc[0] = 0;
+#ifdef FLOWCE_PHYS
+  ph_card_text(k);
+#else
   if (k == AF_C3 + 12 && af_val[AF_F][0]) { strcat(c3fc, "$"); strcat(c3fc, af_val[AF_F]); strcat(c3fc, "\n"); } // (the relation typed)
   if (af_mean) { strcat(c3fc, af_mean); strcat(c3fc, "\n"); }
   if (const char * f = steps_c3_formula(k - AF_C3 + 1)) if (strlen(c3fc) + strlen(f) < sizeof c3fc) strcat(c3fc, f);
+#endif
   int h = 0;
   for (const char * l = c3fc; *l;) { const char * x = strchr(l, '\n'); const int n = x ? int(x - l) : (int)strlen(l); h += c3fc_h(l, n); l += n; if (*l) ++l; }
   const int x0 = px, y0 = py, w0 = pw, h0 = ph;
@@ -1872,6 +2032,9 @@ static void c3_formula_card(int k) {
   int key;
   do GetKey(&key); while (key == KEY_CTRL_SHIFT || key == KEY_CTRL_ALPHA);
   px = x0; py = y0; pw = w0; ph = h0;
+#ifdef FLOWCE_PHYS
+  if (ph_concept >= 0) { focus_repaint(top - 2, SBOT); return; } // (over a list: the list is opened again)
+#endif
   focus_repaint_over(top - 2, SBOT, af_over); // (the stage, the form over it)
 }
 static const char * af_pre;  // (the row's pre-fill, app_form puts it in)
@@ -1882,10 +2045,17 @@ static char af_kind[5];      // (the field code each role was typed for: a field
 // goes in the field (sec, abs, a template); a Calc 3 form: F5 its formula card
 static signed char af_tab = 1; // (the tab whose card opened the form)
 static const char * app_form(int k, int oy) {
+#ifdef FLOWCE_PHYS
+  if (k >= AF_C3) for (int i = 0; ph_spec[i]; ++i) { // a field typed for another quantity: empty
+    if (strcmp(ph_name[i], ph_cur[i])) { af_val[i][0] = 0; strcpy(ph_name[i], ph_cur[i]); }
+  }
+  else for (const char * c = AF_SPEC[k]; *c; ++c) { const int r = af_field_of(*c).role; if (ph_name[r][0]) { af_val[r][0] = 0; ph_name[r][0] = 0; } }
+  if (k < AF_C3)
+#endif
   if (k != af_last) af_val[AF_X][0] = 0;
   af_last = (signed char)k;
 #ifdef FLOWCE_CALC3
-  for (const char * c = AF_SPEC[k]; *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept).
+  for (const char * c = AF_SP(k); *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept).
     const int r = af_field_of(*c).role;          // Between upstream's forms, as upstream (area, then the region's
     const char p = af_kind[r];                   // volume); a Calc 3 field never shows in theirs, nor theirs in ours
     if (p && (k >= AF_C3 ? p != *c : strchr(C3_CODES, p) != 0)) af_val[r][0] = 0;
@@ -1902,7 +2072,7 @@ static const char * app_form(int k, int oy) {
 #endif
   if (focus_form_line && *focus_form_line && strlen(focus_form_line) < AF_W) strcpy(af_val[AF_F], focus_form_line);
   focus_form_line = 0;
-  const char * sp = AF_SPEC[k];
+  const char * sp = AF_SP(k);
   const int n = strlen(sp);
   int caret[5];
   for (int i = 0; i < n; ++i) caret[i] = strlen(af_val[af_field_of(sp[i]).role]);
@@ -1925,9 +2095,13 @@ static const char * app_form(int k, int oy) {
     if (key == KEY_CTRL_EXE || key == KEY_CTRL_OK) {
       if (sel < n - 1) ++sel;
       else if (const char * c = af_call(k, &sel)) {
-#ifdef FLOWCE_CALC3
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
         const char * msg = 0;
+#ifdef FLOWCE_PHYS
+        const int bad = k >= AF_C3 ? steps_ph_check_ui(c, &msg) : -1;
+#else
         const int bad = k >= AF_C3 ? steps_c3_check_ui(c, &msg) : -1; // (worked out first: an error at its field)
+#endif
         if (bad < 0) return c;
         af_err = msg ? msg : "no answer for these";
         if (bad < n) sel = bad;
@@ -1936,7 +2110,7 @@ static const char * app_form(int k, int oy) {
 #endif
       }
     }
-#ifdef FLOWCE_CALC3
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
     else if (key == KEY_CTRL_F5 && k >= AF_C3) { c3_formula_card(k); card_tab(af_tab, 0); continue; }
 #endif
     else if (key == KEY_CTRL_EXIT || key == KEY_CTRL_AC) {
@@ -2074,14 +2248,14 @@ static void theme_card(int id, int oy) {
   }
 }
 
-static signed char pop_last[6], sub_last[3 + 12]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
+static signed char pop_last[6], sub_last[3 + C3NN]; // (DeltaCE) each menu opens on the item picked last (sub_last: the applications' card, the vectors' card, its forms)
 static int sub_slot(const fm_menu * sub) {
 #ifdef FLOWCE_VECTORS
   if (sub == &M_VEC) return 1;
   if (sub == &M_VAPPS) return 2;
 #endif
-#ifdef FLOWCE_CALC3
-  if (sub >= C3N && sub < C3N + 12) return 3 + int(sub - C3N);
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
+  if (sub >= C3N && sub < C3N + C3NN) return 3 + int(sub - C3N);
 #endif
   return 0;
 }
@@ -2091,6 +2265,10 @@ int focus_popover(int key, const char ** text, int * back) {
   const fm_menu * sub = 0; // the card opened from a card (the calculus card's applications)
 #ifdef FLOWCE_CALC3
   signed char c3up[12], c3d = 0; // (the Calc 3 lists opened on the way: clear goes back up)
+#endif
+#ifdef FLOWCE_PHYS
+  static signed char c3up[C3NN], c3d, ph_node = -1; // (the lists opened on the way, kept: Physics opens again on the last one)
+  if (focus_guide_start) { focus_guide_start = 0; sub = &C3N[0]; c3d = 0; } // (at launch: the Physics guide)
 #endif
   for (;;) {
     const fm_menu & m = sub ? *sub : MENUS[id];
@@ -2107,7 +2285,17 @@ int focus_popover(int key, const char ** text, int * back) {
       else { *text = it.text; *back = it.back; res = FA_INSERT; }
     }
 #ifdef FLOWCE_STEPS
-#ifdef FLOWCE_CALC3
+#ifdef FLOWCE_PHYS
+    if (ss >= 3 && r >= 0 && (m.items[r].text || m.items[r].act)) { close_card(0, 1); return res; } // (a math tool: its template, the graph)
+    if (ss >= 3 && r >= 0 && C3T[ss - 3][r] <= -100) { // a concept: its card over the list, then the list again
+      strncpy(af_title_, m.items[r].label, sizeof af_title_ - 1);
+      ph_concept = (signed char)(-100 - C3T[ss - 3][r]);
+      c3_formula_card(0);
+      ph_concept = -1;
+      continue;
+    }
+#endif
+#if defined FLOWCE_CALC3 || defined FLOWCE_PHYS
     if (ss >= 3 && r == -1 && c3d > 0 && !af_nest) { // clear: the list above
       const int oy = py;
       drop_pl();
@@ -2119,17 +2307,28 @@ int focus_popover(int key, const char ** text, int * back) {
     if (ss >= 3 && r >= 0 && C3T[ss - 3][r] < 0) { // a list: in this one's place
       const int oy = py;
       drop_pl();
-      if (c3d < 12) c3up[c3d++] = (signed char)(ss - 3);
+      if (c3d < C3NN) c3up[c3d++] = (signed char)(ss - 3);
       sub = &C3N[-1 - C3T[ss - 3][r]];
       geometry(id, *sub);
       if (py > oy) focus_repaint(oy - 2, py);
       continue;
     }
+#endif
+#ifdef FLOWCE_CALC3
     if (ss >= 3 && r >= 0) { // a form: its title, its variation's fields and meaning
       af_title = m.items[r].label;
       const int pre = C3P[ss - 3][r];
       af_pre = pre >= 0 ? C3PRE[pre].fill : 0;
       af_mean = pre >= 0 ? C3PRE[pre].mean : 0;
+    }
+#endif
+#ifdef FLOWCE_PHYS
+    if (ss >= 3 && r >= 0) { // a problem: its fields (steps_ph.inc), its title with the axis
+      const int row = C3T[ss - 3][r] + 1;
+      ph_fields(row);
+      ph_node = (signed char)(ss - 3);
+      const char * ax = steps_ph_part(row, 0);
+      snprintf(af_title_, sizeof af_title_, "%s%s", m.items[r].label, !strcmp(ax, "up|down") ? "  (+ up)" : !strcmp(ax, "right|left") ? "  (+ right)" : !strcmp(ax, "2d") ? "  (x E, y N)" : "");
     }
 #endif
     if ((sub == &M_APPS || ss == 2 || ss >= 3) && r >= 0) { // an application: its form in the card's place; closed, the
@@ -2154,6 +2353,9 @@ int focus_popover(int key, const char ** text, int * back) {
 #endif
 #ifdef FLOWCE_CALC3
       if (res == FA_C3) { sub = &C3N[0]; c3d = 0; }
+#endif
+#ifdef FLOWCE_PHYS
+      if (res == FA_C3) { if (ph_node > 0 && c3d > 0) sub = &C3N[ph_node]; else { sub = &C3N[0]; c3d = 0; } } // (the list of the last problem: one step back)
 #endif
       geometry(id, *sub);
       if (py > oy) focus_repaint(oy - 2, py);

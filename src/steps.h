@@ -32,6 +32,10 @@ bool steps_answer(const std::vector<step_t> & v, giac::gen & r);
 // factor and cancel): steps_of takes method steps_method (0: the usual one, counted modulo theirs)
 // and sets steps_methods (their number, 0 or 1: one way) and steps_method_name (the one taken)
 extern int steps_method, steps_methods;
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+extern const int steps_ph_rule0; // (the Physics edition's rules: steps_ph.inc)
+const char * steps_note(const step_t & s); // (a Physics note's text, 0 for another step)
+#endif
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
 extern const int steps_c3_rule0; // (the Calc 3 unit's rules: from this one on, steps_c3.inc)
 #endif

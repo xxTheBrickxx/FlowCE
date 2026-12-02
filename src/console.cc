@@ -2708,6 +2708,12 @@ int Console_GetKey(){
       console_disp_status(keyflag);
     oldkeyflag=keyflag;
     getkey_console=1; // (idle here: focus_warm lays out the menus ahead)
+#ifdef FLOWCE_PHYS
+    static char ph_started; // (the Physics edition: at launch, its guide, as if more > Physics had been picked)
+    extern int focus_guide_start;
+    if (!ph_started && focus_on){ ph_started=1; focus_guide_start=1; key=KEY_CTRL_F5; }
+    else
+#endif
     ck_getkey((int *)&key);
     getkey_console=0;
     if (key==KEY_CTRL_QUIT

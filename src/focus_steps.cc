@@ -300,6 +300,9 @@ static int steps_able(const char * s, const char * ans) {
     for (unsigned k = 0; k < sizeof(c3) / sizeof(*c3); ++k) if (starts(s, c3[k])) return 1;
   }
 #endif
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+  if (starts(s, "phy(")) return 1; // (the Physics guide's problems, steps_ph.inc)
+#endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
   { // (M3: vectors, typed or the answer one; their computations and the lines' and curves' forms)
     static const char * const vops[] = {"\xc3\x97", "\xc2\xb7", "proj_", "scal_", "angle(", "pn(", "cross(", "lines(", "tanline(",
@@ -364,6 +367,25 @@ static char * dup(const char * s, int n) {
   if (d) { memcpy(d, s, n); d[n] = 0; }
   return d;
 }
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+// (Physics) a text at the margin in lines of lh pixels, cut between words to fit the page's width: y after it
+static int wrap_text(int kind, const ui_face * f, const char * s, int y, int lh) {
+  while (*s) {
+    int n = strlen(s);
+    if (ui_text_width(f, s, n) > W) {
+      int best = 0;
+      for (int i = 1; i < n; ++i) if (s[i] == ' ' && ui_text_width(f, s, i) <= W) best = i;
+      if (!best) { best = 1; while (best < n && ui_text_width(f, s, best + 1) <= W) ++best; } // (one long word: cut)
+      n = best;
+    }
+    item * it = put(kind, dup(s, n), X, y, 0, lh - 2, lh - 4, 0);
+    if (it) it->num = 1;
+    y += lh; s += n;
+    while (*s == ' ') ++s;
+  }
+  return y;
+}
+#endif
 static char * digits(char * q, int m) { // m written at q: the end
   char t[4];
   int n = 0;
@@ -584,6 +606,13 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
   const unsigned nv = ans && *ans && steps_answer(v, sa) ? v.size() - 1 : v.size(); // (DeltaCE: the steps' answer, in the box only)
   for (unsigned i = 0; i < nv; ++i) {
     const int d = v[i].depth < 7 ? v[i].depth : 7;
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+    if (const char * nt = steps_note(v[i])) { // (a Physics note: its text, wrapped, under the step above)
+      y = wrap_text(K_TEXT, &ui_tr12, nt, y, 15) + 6;
+      fe = -1;
+      continue;
+    }
+#endif
     const char * title = steps_title(v[i]);
     focus_phase = 133;
     const std::string tb = steps_table(v[i], contextptr); // (DeltaCE: a synthetic division's table)
@@ -601,8 +630,13 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
       k0 = NP;
       section(lb, !*title, y);
       if (*title) {
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+        if (ui_text_width(&ui_tb12, title, -1) > W) y = wrap_text(K_TITLE, &ui_tb12, title, y, 16) + 6; else // (a Physics title: long, wrapped)
+#endif
+        {
         put(K_TITLE, dup(title, strlen(title)), X, y, 0, 14, 11, 0); // (steps_title's text lasts till its next call)
         y += 22;
+        }
         const char * f = steps_formula(v[i]);
         if (f) y += add_math(f, strlen(f), X, y, W, 5, K_FORM) + 14;
       }
@@ -629,6 +663,9 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
 #endif
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
         || v[i].rule >= steps_c3_rule0 // (Calc 3: = under the = above)
+#endif
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+        || v[i].rule >= steps_ph_rule0 // (Physics: = under the = above)
 #endif
         )) {
       if (fe >= 0 && eq == eqn && !strncmp(s, P[fe].s, eq)) { // = under the = above

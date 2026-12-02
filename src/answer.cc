@@ -4184,6 +4184,9 @@ giac::gen steps_app(const giac::gen & g,const char ** msg,const giac::context * 
 #if defined FLOWCE_VECTORS || defined HOSTGIAC
 bool steps_m3_answer(giac::gen & g,const char ** msg,const giac::context * contextptr); // steps.cc (steps_m3.inc)
 #endif
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+bool steps_ph_answer(giac::gen & g,const char ** msg,const giac::context * contextptr); // steps.cc (steps_ph.inc)
+#endif
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
 bool steps_c3_answer(giac::gen & g,const char ** msg,const giac::context * contextptr); // steps.cc (steps_c3.inc)
 #endif
@@ -4356,6 +4359,11 @@ void answer_before(giac::gen & g,answer_ctx & a,const char * buf,bool focus){
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
   if (!a.appmsg){ // (the Calc 3 menu's tools: impl3(...), chain3(...)... worked out by steps_c3.inc)
     if (steps_c3_answer(g,&a.appmsg,contextptr) && a.appmsg) g=0;
+  }
+#endif
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+  if (!a.appmsg){ // (the Physics guide's problems: phy(k,...), steps_ph.inc)
+    if (steps_ph_answer(g,&a.appmsg,contextptr) && a.appmsg) g=0;
   }
 #endif
 #if defined FLOWCE_VECTORS || defined HOSTGIAC

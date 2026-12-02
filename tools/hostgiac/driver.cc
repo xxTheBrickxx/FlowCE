@@ -169,6 +169,7 @@ static void print_steps(const char * s){
   printf("== %s   [%s, %d steps, %.0f ms]\n",s,ok?"ok":"NO STEPS",(int)v.size(),(t1.tv_sec-t0.tv_sec)*1e3+(t1.tv_nsec-t0.tv_nsec)/1e6);
   if (steps_methods>1) printf("   method %d of %d: %s\n",steps_method%steps_methods+1,steps_methods,steps_method_name);
   for (unsigned i=0;(ok || getenv("STEPS_REJECTED")) && i<v.size();++i){ // (STEPS_REJECTED: also a failed search's)
+    if (const char * nt=steps_note(v[i])){ printf("%*s(note) %s\n",2+4*v[i].depth,"",nt); continue; } // (a Physics note)
     const char * t=steps_title(v[i]);
     printf("%s%*s%s%s%s\n",ok?"":"x",2+4*v[i].depth-!ok,"",*t?t:"",*t?":  ":"= ",steps_math(v[i],contextptr).print(contextptr).c_str());
   }

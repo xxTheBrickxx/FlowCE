@@ -58,7 +58,10 @@ endif
 #   DIFFEQ=1   differential equations: desolve, Laplace (WITH_DESOLVE, WITH_LAPLACE)
 # The personal edition's units (tools/personal, CLAUDE.md), each a pack too, 0 by default:
 #   CALC3=1    Multivariable Calculus Honors, ch. 12, sets 32-38: more > Calc 3 (FLOWCE_CALC3, src/steps_c3.inc)
+#   PHYS=1     the Physics edition (AP Physics C: Mechanics): its guide at launch, more > Physics (FLOWCE_PHYS,
+#              src/steps_ph.inc); built with no other pack (tools/personal: en-steps-q000001)
 CALC3 ?= 0
+PHYS ?= 0
 SERIES ?= 1
 VECTORS ?= 1
 STATS ?= 1
@@ -78,6 +81,9 @@ ifeq ($(STEPS),1)
     endif
     ifeq ($(CALC3),1)
         FEATURE_DEFS += -DFLOWCE_CALC3
+    endif
+    ifeq ($(PHYS),1)
+        FEATURE_DEFS += -DFLOWCE_PHYS
     endif
 endif
 

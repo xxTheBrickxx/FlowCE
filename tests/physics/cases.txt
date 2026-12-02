@@ -1,0 +1,77 @@
+# Physics edition (AP Physics C: Mechanics; unit: momentum, impulse, collisions) regression cases. One per line:
+#   row | field | field | ... => expected answer (as the host build prints it)
+# row: the problem's number in steps_ph.inc's PH[] (1-based; the guide's menus in focus_menu.cc point at them).
+# Fields as typed on the calculator's form (empty = left empty: its default). Expected answers were checked
+# independently (tests/physics/independent_check.py, SymPy), never only by this code.
+
+# --- the acceptance cases (the user's request, part 6)
+1 | 3 | -7 | 3 => p_f-p_i=30*(kg*m/s)
+2 | 3 | -7 | 3 => abs(p_f-p_i)=30*(kg*m/s)
+3 | 3 | -7 | 3 => abs(p_f)-abs(p_i)=-12*(kg*m/s)
+17 | 0.5 | 6.4 | -3.6 | 0.05 => J_net=-5*(N*s),F_net=-100*(N)
+20 | 10+6t^2 | 0 | 5 | 30 | => J=300*(N*s),v_f=10*(m/s)
+22 | (0,0),(2,4),(4,0),(6,-2) | 2 | -1 => J=6*(N*s),v_f=2*(m/s)
+34 | m | v | 3m | => v_1f=-v/2,v_2f=v/2
+37 | 8 | 10,E | 3 | 20,S => abs(v)=100/11≈9.09091*(m/s),theta=36.87^o
+42 | 3m/4 | -v_0/2 | m/4 | v_0 => v_2=11*v0/2
+50 | 6 | 6 | 6 | 5 => v_2a=5*(m/s),v_23=5/2≈2.5*(m/s)
+51 | 1 | 4 | 1 | 0 | 100 => v=2*(m/s),U=4*(J),x_max=sqrt(2)/5≈0.282843*(m)
+
+# --- every other row
+4 | 0.2 | -5 | 4 | 0.01 => F_net=180*(N)
+5 | 0.2 | -5 | 4 | 0.01 | => F_c=181.96*(N)
+6 | 0.2 | -5 | 4 => J_c=1.8*(N*s)
+7 | 2 | 3 | -10 => v_f=-2*(m/s)
+8 | 0.2 | -5 | 4 | 180 => dt=0.01*(s)
+9 | 2 | -3 | 10 | 0.5 | => v_f=-5.4*(m/s)
+10 | 0.5 | 1.25 | 0.8 | => J_net=63*sqrt(2)/20≈4.45477*(N*s)
+11 | 0.5 | 1.25 | 0.8 | 0.01 | => F_c=(3150*sqrt(2)+49)/10≈450.377*(N)
+12 | 4 | => h=40/49≈0.816327*(m)
+13 | 5 | => v=7*sqrt(2)≈9.89949*(m/s)
+14 | 0.5 | 6.4 | -3.6 => p_f-p_i=-5*(kg*m/s)
+15 | 0.5 | 6.4 | -3.6 => abs(p_f-p_i)=5*(kg*m/s)
+16 | 0.5 | 6.4 | -3.6 => abs(p_f)-abs(p_i)=-1.4*(kg*m/s)
+18 | 2 | 3 | -10 => v_f=-2*(m/s)
+19 | 10+6t^2 | | 5 => J=300*(N*s)
+21 | (0,0),(2,4),(4,0),(6,-2) => J=6*(N*s)
+23 | (0,0),(2,4),(4,0),(6,-2) | 2 | -1 => W=3*(J)
+24 | (0,0),(1,5),(3,0) | -1 => J=-15/2≈-7.5*(N*s)
+25 | 2 | 3t^2-2t | 2 => F=20*(N)
+26 | 2 | 3 | 5 => W=16*(J)
+27 | 6x^2-2x | | 2 => W=12*(J)
+28 | 6x^2-2x | | 2 | 3 | => v_f=2*sqrt(2)≈2.82843*(m/s)
+29 | 2 | 3 | 1 | => v=2*(m/s)
+29 | 2 | 3 | 1 | 1 => v=7/3≈2.33333*(m/s)
+29 | 2 | 3 | 1 | -3 => v=1*(m/s)
+29 | 60 | 4 | 5 | => v=48/13≈3.69231*(m/s)
+30 | 2 | 3 | 1 | => K_lost=3*(J),K_lost/K_i=1/3≈0.333333
+31 | 2 | 3 | | 2 => m_2=1*(kg)
+32 | 2 | 1 | | 2 => v_1=3*(m/s)
+33 | 2 | 3 | 1 | 2 => v_2=0*(m/s)
+34 | 1 | 3 | 1 | -2 => v_1f=-2*(m/s),v_2f=3*(m/s)
+34 | 2 | 6 | 1 | => v_1f=2*(m/s),v_2f=8*(m/s)
+35 | 2 | 3 | 1 | 0 | 1 => v_2f=4*(m/s),K_lost=0*(J)
+36 | 2 | 3 | 1 | 0 | 4 => v_1f=1*(m/s),K_lost=0*(J)
+38 | 2 | (3,0) | 1 | (0,0) | (1,1) => abs(v_2f)=2*sqrt(5)≈4.47214*(m/s),theta=26.57^o
+39 | (6,0) | (2,2) | (4,-2) => possible=yes
+39 | (6,0) | (2,2) | (4,0) => possible=no
+40 | 2 | 3,E | 1 | 4,N | y => p_x=6*(kg*m/s)
+41 | 15,N30E => abs(v)=15,theta=60^o
+42 | 2 | 3 | 1 | => v_2=-6*(m/s)
+43 | 1 | 3,E | 2 | 2,N | 1 => abs(v_3)=5*(m/s),theta=53.13^o
+44 | 4 | 0.01 | 400 => V=-400/401≈-0.997506*(m/s),v_b=160000/401≈399.002*(m/s)
+45 | 100 | 5 | 20 | 30 => V=-sqrt(3)/2≈-0.866025*(m/s)
+46 | 2 | 1 | -3 => v_2=6*(m/s),U=27*(J)
+47 | 2 | 3 | 1 | 0 => v_cm=2*(m/s)
+48 | 10 | 2 | 5 => w=5/2≈2.5*(m/s)
+49 | 2 | 0.5 | 4 => K_1=4*(J),K_2=16*(J)
+52 | 2 | 3 | -50x-10x^3 => x_max=sqrt(-(25-sqrt(715))/5)≈0.589828*(m)
+53 | 0.01 | 2 | 300 | => V=100/67≈1.49254*(m/s),h=25000/219961≈0.113657*(m)
+54 | 0.01 | 2 | 0.2 | => V=7*sqrt(2)/5≈1.9799*(m/s),v=1407*sqrt(2)/5≈397.96*(m/s)
+55 | 0.02 | 0.5 | 1.25 | 3 | => v=21*sqrt(2)/5≈5.9397*(m/s),F=0.7056*(N)
+56 | 200 | 0.1 | 0.5 | 1.5 => v_1=2*(m/s),v=0.5*(m/s)
+
+# --- errors: at their field
+37 | 8 | 10,Q | 3 | 20,S => a vector: (3,-4), 10,E, 20,S or 15,N30E
+22 | (0,0),(4,4),(2,0) | 2 | 0 => the times must increase from point to point
+1 | 3 | | 3 => fill this in first
