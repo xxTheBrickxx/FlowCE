@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=bb44c5c611">
+<link rel="stylesheet" href="style.css?v=ba4cdd4954">
 </head>
 <body>
 
@@ -30,14 +30,28 @@
 </header>
 
 <main>
+<section id="edition" class="wrap" style="padding-top:18px">
+  <h2>Choose your edition</h2>
+  <div class="pick" role="radiogroup" aria-label="Edition to install">
+    <label class="opt ed-opt">
+      <input type="radio" name="build" value="normal" checked>
+      <span class="opt-head"><strong>Math</strong> <span class="ver" data-ver="normal"></span></span>
+      <span class="opt-text">FlowCE with Calc 3: more &rarr; Calc 3 &rarr; Sets 32&ndash;38 and its Test Guide, and FlowCE's math tools. Add-ons below change what's in it.</span>
+    </label>
+    <label class="opt ed-opt">
+      <input type="radio" name="build" value="physics">
+      <span class="opt-head"><strong>AP Physics C: Mechanics</strong> <span class="ver" data-ver="physics"></span></span>
+      <span class="opt-text">Opens on the physics guide: Collisions and momentum first, then Physics Math Tools (solve, rearrange, d/dt, integrals, vectors, degrees, graph). No Calc 3.</span>
+    </label>
+  </div>
+  <p id="ed-info" aria-live="polite" style="margin:10px 0 6px"></p>
+  <p class="fine"><strong>Switching editions replaces the other one.</strong> Both are the app <em>FlowCE</em> and each takes about 2.8 MB of the calculator's archive, so the other edition never fits beside it: when you connect, the page reads the free memory and, if the edition you picked doesn't fit, asks you to confirm the erase (the checkbox under Install). It then resets the calculator's archive (MEM &rarr; Reset &rarr; Archive &rarr; Both): every app, the installed FlowCE edition included, and every archived variable or program is deleted. The install itself ends with &ldquo;RAM Cleared&rdquo;, so programs and variables in RAM go too. Back up with TI Connect CE first. On OS 5.8.5 the page's v3 installer also erases RAM, apps and archive, after the same confirmation.</p>
+  <p class="fine">Earlier releases stay downloadable: <a href="https://github.com/xxTheBrickxx/FlowCE/releases">GitHub releases</a> (personal-3: the Math edition as it was, the same FlowCE.b84 as here).</p>
+</section>
 <section class="hero wrap">
   <div class="hero-text">
-    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-3) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>: adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>. The standard bundle here is Calc 3 with Differential equations: Calc 3 takes Statistics' place, both don't fit. Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream's FlowCE 3.0 bundles, unchanged (in CEmu on OS 5.8.0.0022 upstream's standard bundle stopped at launch with ERR: BAD ADDRESS; the standard Calc 3 bundle here was tested there). Not an official FlowCE release.</p>
+    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-4) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in two editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; <strong>AP Physics C: Mechanics</strong> opens on its physics guide. The standard bundle here is Calc 3 with Differential equations: Calc 3 takes Statistics' place, both don't fit. Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream's FlowCE 3.0 bundles, unchanged (in CEmu on OS 5.8.0.0022 upstream's standard bundle stopped at launch with ERR: BAD ADDRESS; the standard Calc 3 bundle here was tested there). Not an official FlowCE release.</p>
     <a class="pill" href="#new">New: FlowCE 3.0, choose what's in it</a>
-    <div class="show-pick" role="group" aria-label="Show">
-      <button type="button" class="on" data-show="flowce" aria-pressed="true">FlowCE</button>
-      <button type="button" data-show="khicas" aria-pressed="false">KhiCAS + Flow</button>
-    </div>
     <div class="show" data-app="flowce">
       <h1><span class="wordmark big">Flow<span>CE</span></span></h1>
       <p class="lead">Calculus on your TI-84 Plus CE.</p>
@@ -111,19 +125,6 @@
 
 <section id="install" class="wrap">
   <h2>Install</h2>
-
-  <div class="pick" role="radiogroup" aria-label="Version to install">
-    <label class="opt">
-      <input type="radio" name="build" value="normal" checked>
-      <span class="opt-head"><strong>FlowCE</strong> <span class="ver" data-ver="normal"></span></span>
-      <span class="opt-text">Exact answers with worked steps for calculus and algebra, graphs and the Applications menu.</span>
-    </label>
-    <label class="opt">
-      <input type="radio" name="build" value="khicas">
-      <span class="opt-head"><strong>KhiCAS + Flow</strong> <span class="ver" data-ver="khicas"></span></span>
-      <span class="opt-text">Bernard Parisse's KhiCAS as he arranged it: his menus, keys and catalog, the spreadsheet, programs and their debugger, drawn in FlowCE's look. Exact answers and graphs, no steps.</span>
-    </label>
-  </div>
 
   <details class="packs" id="packs" hidden>
     <summary><span class="pk-title">Add-ons</span> <span class="pk-state" id="pk-state">Standard</span></summary>
@@ -267,7 +268,7 @@
 
 <section id="faq" class="wrap">
   <h2>Questions</h2>
-  <p class="faq-more">Questions about the Calc 3 unit: see the project's CLAUDE.md and tests/calc3.</p>
+  <p class="faq-more">Questions about the Calc 3 unit or the Physics edition: see the project's CLAUDE.md, tests/calc3 and tests/physics.</p>
   <div class="faq" id="faq-list">
     <details class="faq-item"><summary>Which calculators does it work on?</summary><p>The TI-84 Plus CE (the CE Python edition too) and the TI-83 Premium CE, with OS 5.3 to 5.8.5. Not the TI-84 Evo, the older TI-84 Plus or Casio calculators (Bernard Parisse's <a href="https://www-fourier.univ-grenoble-alpes.fr/~parisse/">KhiCAS</a>, which FlowCE comes from, runs on the Casio fx-CG50). Your OS: <kbd>2nd</kbd> <kbd>+</kbd> &rarr; <kbd>1</kbd> (About).</p></details>
     <details class="faq-item"><summary>It says "No compatible devices found", or the calculator doesn't show up.</summary><p>Turn the calculator on, use a USB cable that carries data (the one it came with: some phone charging cables don't), then unplug it and plug it back in. On Windows, close TI Connect CE (it keeps the calculator, even from the taskbar's corner) and other tabs of this page; still nothing: install <a href="https://education.ti.com/en/products/computer-software/ti-connect-ce-sw">TI Connect CE</a> 6.1 or newer (its driver), close it, and try again. School Chromebooks often block USB devices.</p></details>
@@ -324,7 +325,7 @@
   <p>Parts of FlowCE 2.0 (the algebra steps, the graph screen, analyze, statistics and probability) were adapted from <a href="https://github.com/bupfff/DeltaCE">DeltaCE</a>, a GPL-3.0 fork of FlowCE.</p>
 </footer>
 
-<script type="module" src="installer.js?v=bb44c5c611"></script>
+<script type="module" src="installer.js?v=ba4cdd4954"></script>
 <script>
   // a link to #new (the top bar, the pill) opens what's new
   (function () {
@@ -347,10 +348,6 @@
   btns.forEach(b => b.addEventListener('click', () => show(b.dataset.show)));
   const asked = new URLSearchParams(location.search).get('build');
   if (asked === 'khicas' || asked === 'python') show('khicas');
-  document.getElementById('hero-install').addEventListener('click', () => {
-    const r = document.querySelector(`input[name="build"][value="${shown() === 'khicas' ? 'khicas' : 'normal'}"]`);
-    if (r && !r.checked && !r.dataset.off) { r.checked = true; r.dispatchEvent(new Event('change')); }
-  });
 })();
 </script>
 </body>

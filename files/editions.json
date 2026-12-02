@@ -1,0 +1,16 @@
+{
+ "normal": {
+  "title": "Math",
+  "file": "FlowCE.b84",
+  "version": "personal-3",
+  "size": 2810791,
+  "sha256": "2db73f6887577553aeee14c9267c2595d3c48b93013546091df8d652c7782e50"
+ },
+ "physics": {
+  "title": "AP Physics C: Mechanics",
+  "file": "FlowCE-Physics.b84",
+  "version": "physics-1",
+  "size": 2789415,
+  "sha256": "45933cebd8d9f147f1a6756c2cf1be9814bae53be15441902b5191db64722249"
+ }
+}
