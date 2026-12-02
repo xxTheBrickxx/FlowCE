@@ -29,7 +29,7 @@ go 1 && $E $ST/$T-guide.ce $T-s1 key:1 run:2500 shot:01_collisions key:5 run:250
 # s2: F(t): pi from F4 midway, taken out, 6 typed there; J and v_f. The graph, v_i typed wrong, then corrected one screen back
 go 2 && $E $ST/$T-s1.ce $T-s2 $PH key:clear run:2500 key:2 run:2500 shot:01_force_list key:2 run:2500 \
   type:10+t^2 key:left run:400 key:left run:400 key:left run:400 key:left run:400 shot:02_caret_before_t key:f4 run:2500 shot:03_f4_card \
-  key:enter run:2500 shot:04_pi_inserted key:del run:600 key:del run:600 type:6 shot:05_six_there key:enter run:800 key:enter run:800 \
+  key:enter run:2500 shot:04_pi_inserted key:del run:600 shot:05_pi_removed type:6 shot:05_six_there key:enter run:800 key:enter run:800 \
   type:5 key:enter run:800 type:30 key:enter run:800 shot:06_filled $CK shot:07_answer \
   $PH key:4 run:2500 "type:(0,0),(2,4),(4,0),(6,-2)" key:enter run:800 type:2 key:enter run:800 type:1 shot:08_graph_vi_wrong $CK shot:09_answer_wrong \
   $PH shot:10_back_one_screen key:enter run:2500 shot:11_values_kept key:down run:600 key:down run:600 key:clear run:600 type:-1 shot:12_corrected \
