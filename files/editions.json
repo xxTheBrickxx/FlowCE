@@ -9,8 +9,8 @@
  "physics": {
   "title": "AP Physics C: Mechanics",
   "file": "FlowCE-Physics.b84",
-  "version": "physics-1",
-  "size": 2789415,
-  "sha256": "45933cebd8d9f147f1a6756c2cf1be9814bae53be15441902b5191db64722249"
+  "version": "physics-2",
+  "size": 2814775,
+  "sha256": "73e43dad89ad89ab676664acdfa0d6b89f98c860cf443cfcdf43e54c19c4a0ef"
  }
 }

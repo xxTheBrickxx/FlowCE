@@ -1,0 +1,29 @@
+{
+ "packs": [
+  "collisions",
+  "circular"
+ ],
+ "default": "11",
+ "max": 2818045,
+ "builds": {
+  "10": {
+   "file": "FlowCE-Physics-collisions.b84",
+   "size": 2767335,
+   "sha256": "64e14c03a9cc0790c24132b18332337eab74c0dfa5bda25233263cb4e9861cc9",
+   "version": "physics-2"
+  },
+  "01": {
+   "file": "FlowCE-Physics-circular.b84",
+   "size": 2802759,
+   "sha256": "184db23222f8c66b07b9b6554c11e2a29e487c28f34e2058b4d983b02dfbf131",
+   "version": "physics-2"
+  },
+  "11": {
+   "file": "FlowCE-Physics-collisions-circular.b84",
+   "size": 2814775,
+   "sha256": "73e43dad89ad89ab676664acdfa0d6b89f98c860cf443cfcdf43e54c19c4a0ef",
+   "version": "physics-2"
+  }
+ },
+ "too_big": {}
+}

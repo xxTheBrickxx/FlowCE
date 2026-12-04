@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=ba4cdd4954">
+<link rel="stylesheet" href="style.css?v=eeccc3b1ca">
 </head>
 <body>
 
@@ -41,16 +41,16 @@
     <label class="opt ed-opt">
       <input type="radio" name="build" value="physics">
       <span class="opt-head"><strong>AP Physics C: Mechanics</strong> <span class="ver" data-ver="physics"></span></span>
-      <span class="opt-text">Opens on the physics guide: Collisions and momentum first, then Physics Math Tools (solve, rearrange, d/dt, integrals, vectors, degrees, graph). No Calc 3.</span>
+      <span class="opt-text">Opens on the physics guide. Units (tick them below): Momentum, Impulse &amp; Collisions; Uniform Circular Motion (Solve by situation, FRQ Coach, Formulas &amp; diagrams). Physics Math Tools always. No Calc 3.</span>
     </label>
   </div>
   <p id="ed-info" aria-live="polite" style="margin:10px 0 6px"></p>
   <p class="fine"><strong>Switching editions replaces the other one.</strong> Both are the app <em>FlowCE</em> and each takes about 2.8 MB of the calculator's archive, so the other edition never fits beside it: when you connect, the page reads the free memory and, if the edition you picked doesn't fit, asks you to confirm the erase (the checkbox under Install). It then resets the calculator's archive (MEM &rarr; Reset &rarr; Archive &rarr; Both): every app, the installed FlowCE edition included, and every archived variable or program is deleted. The install itself ends with &ldquo;RAM Cleared&rdquo;, so programs and variables in RAM go too. Back up with TI Connect CE first. On OS 5.8.5 the page's v3 installer also erases RAM, apps and archive, after the same confirmation.</p>
-  <p class="fine">Earlier releases stay downloadable: <a href="https://github.com/xxTheBrickxx/FlowCE/releases">GitHub releases</a> (personal-3: the Math edition as it was, the same FlowCE.b84 as here).</p>
+  <p class="fine">Earlier releases stay downloadable: <a href="https://github.com/xxTheBrickxx/FlowCE/releases">GitHub releases</a> (personal-3: the Math edition as it was, the same FlowCE.b84 as here; personal-4: the first Physics edition, collisions only).</p>
 </section>
 <section class="hero wrap">
   <div class="hero-text">
-    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-4) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in two editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; <strong>AP Physics C: Mechanics</strong> opens on its physics guide. The standard bundle here is Calc 3 with Differential equations: Calc 3 takes Statistics' place, both don't fit. Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream's FlowCE 3.0 bundles, unchanged (in CEmu on OS 5.8.0.0022 upstream's standard bundle stopped at launch with ERR: BAD ADDRESS; the standard Calc 3 bundle here was tested there). Not an official FlowCE release.</p>
+    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-5) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in two editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; <strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion. Math's standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics' place: both don't fit). A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. Not an official FlowCE release.</p>
     <a class="pill" href="#new">New: FlowCE 3.0, choose what's in it</a>
     <div class="show" data-app="flowce">
       <h1><span class="wordmark big">Flow<span>CE</span></span></h1>
@@ -130,6 +130,16 @@
     <summary><span class="pk-title">Add-ons</span> <span class="pk-state" id="pk-state">Standard</span></summary>
     <div class="pk-body">
     <div class="addons" role="group" aria-label="Add-ons">
+      <button type="button" class="addon" data-pack="collisions" aria-pressed="false" style="--pkc: var(--pk-collisions)" hidden>
+        <span class="addon-ico" aria-hidden="true">p</span>
+        <span class="addon-name">Momentum, Impulse &amp; Collisions</span>
+        <span class="addon-what">Impulse, F(t) graphs, collisions in 1D and 2D, explosions, center of mass</span>
+      </button>
+      <button type="button" class="addon" data-pack="circular" aria-pressed="false" style="--pkc: var(--pk-circular)" hidden>
+        <span class="addon-ico" aria-hidden="true">&#8635;</span>
+        <span class="addon-name">Uniform Circular Motion</span>
+        <span class="addon-what">Turns, banks, loops, cones, release, bowl; FRQ Coach; formulas and diagrams</span>
+      </button>
       <button type="button" class="addon" data-pack="calc3" aria-pressed="false" style="--pkc: var(--pk-calc3)">
         <span class="addon-ico" aria-hidden="true">&nabla;f</span>
         <span class="addon-name">Calc 3: sets 32&ndash;38</span>
@@ -325,7 +335,7 @@
   <p>Parts of FlowCE 2.0 (the algebra steps, the graph screen, analyze, statistics and probability) were adapted from <a href="https://github.com/bupfff/DeltaCE">DeltaCE</a>, a GPL-3.0 fork of FlowCE.</p>
 </footer>
 
-<script type="module" src="installer.js?v=ba4cdd4954"></script>
+<script type="module" src="installer.js?v=eeccc3b1ca"></script>
 <script>
   // a link to #new (the top bar, the pill) opens what's new
   (function () {

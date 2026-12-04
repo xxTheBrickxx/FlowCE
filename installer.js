@@ -3,7 +3,7 @@
 // with the packs picked: files/packs.json lists a bundle for each combination that fits) over
 // WebUSB and opens its installer, which then needs one key press on the calculator. Steps and
 // texts: index.html.
-import { Calculator, KEY, LinkError, TI_CE, readBundle, readTIFile, readAppFile } from './dusb.js?v=ba4cdd4954';
+import { Calculator, KEY, LinkError, TI_CE, readBundle, readTIFile, readAppFile } from './dusb.js?v=eeccc3b1ca';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
@@ -35,8 +35,17 @@ let build = 'normal';     // the version picked
 // each combination that fits in an app (43 flash pages), by its code: a digit for each pack of
 // packs.packs, 1 in ('0011': statistics and differential equations, FlowCE.b84). Without that file
 // (a site from before 3.0), FlowCE.b84 alone and no customizer.
-const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38' }; // (calc3: the personal edition's unit)
-const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3' };
+const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38', // (calc3: the personal edition's unit)
+  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion' }; // (the Physics edition's units: files/physics.json)
+const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3',
+  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion' };
+// (personal edition) each edition its own catalog: Math's add-ons (files/packs.json), Physics' units (files/physics.json),
+// the same shape. A box ticked stays ticked: a combination with no bundle says why (its measured size, the limit) and
+// offers the bundles that exist instead; nothing is turned off by itself. Install and the download send exactly the
+// combination shown, or nothing.
+const CATALOG = { normal: 'packs.json', physics: 'physics.json' };
+const cats = {};          // edition: { packs, code, picked }
+const LIMIT = 2818045;
 let packs = null;         // packs.json: { packs: ['series', 'vectors', 'stats', 'diffeq'], default: '0011', max, builds: { code: { file, size } } }
 let code = null;          // the combination picked
 let picked = [];          // its packs, in the order they were turned on (one that doesn't fit: the oldest go first)
@@ -47,7 +56,8 @@ const codeWith = (c, p, on) => { const i = packs.packs.indexOf(p); return c.slic
 const packsOf = c => packs.packs.filter(p => inCode(c, p));
 const listText = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 // the file sent for a version: FlowCE's for the packs picked
-const fileOf = b => (b === 'normal' && packs && code ? packs.builds[code].file : BUILDS[b].file);
+const fileOf = b => { const c = b === build ? { packs, code } : cats[b]; return c && c.packs ? (c.packs.builds[c.code] || {}).file || null : BUILDS[b].file; };
+const buildOf = () => (packs && code ? packs.builds[code] || null : null);
 
 let calc = null;          // the connected calculator
 let vars = null;          // the bundle's variables, in sending order
@@ -219,6 +229,7 @@ function problem(e) {
 
 async function loadBundle() {
   const b = build, file = fileOf(b);
+  if (!file) throw new Error('no bundle for the units ticked: pick one of the combinations offered under them');
   if (vars && varsOf === file) return vars;
   const res = await fetch('files/' + file, { cache: 'no-store' });
   if (!res.ok) throw new Error(`could not download ${BUILDS[b].name} (${res.status})`);
@@ -246,16 +257,21 @@ const countdown = () => (vars ? vars.filter(v => v.name.startsWith('AppIns')).le
 // The version picked, in the texts that name it: the install button, "Sends ...", the downloads
 function showBuild() {
   const b = BUILDS[build], file = fileOf(build);
-  const pk = build === 'normal' && packs && code ? packsOf(code) : null;
+  const pk = packs && code ? packsOf(code) : null;
+  const bv = buildOf();
   $('btn-install').textContent = 'Install ' + b.name;
-  $('version').textContent = (b.name + ' ' + (versions[build] || '')).trim() +
-    (!pk ? '' : pk.length ? ' with ' + listText(pk.map(p => PACK_SHORT[p])) : ', no add-ons');
+  $('version').textContent = (b.name + ' ' + ((bv && bv.version) || versions[build] || '')).trim() +
+    (!pk ? '' : pk.length ? ' with ' + listText(pk.map(p => PACK_SHORT[p])) : build === 'physics' ? ', no units' : ', no add-ons') +
+    (file ? '' : ' (no bundle for this combination)');
   const dl = $('dl');
-  dl.href = 'files/' + file;
-  dl.textContent = file;
-  dl.setAttribute('download', file);
+  dl.hidden = !file;
+  if (file) {
+    dl.href = 'files/' + file;
+    dl.textContent = file;
+    dl.setAttribute('download', file);
+  }
   const d585 = $('dl-585');
-  if (d585 && build !== 'khicas') { d585.href = 'files/' + file; d585.setAttribute('download', file); d585.textContent = b.name; }
+  if (d585 && build !== 'khicas' && file) { d585.href = 'files/' + file; d585.setAttribute('download', file); d585.textContent = b.name; }
   showEdition(file, pk);
   document.querySelectorAll('.app').forEach(e => { e.textContent = b.app; }); // (its name in the apps menu)
   document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.querySelector('input').checked));
@@ -268,13 +284,16 @@ function showEdition(file, pk) {
   const box = $('ed-info');
   if (!box) return;
   const ed = editions && editions[build];
-  const size = build === 'normal' && packs && code && packs.builds[code] ? packs.builds[code].size : ed ? ed.size : null;
+  const bv = buildOf();
+  const size = bv ? bv.size : packs ? null : ed ? ed.size : null;
   const title = ed ? ed.title : BUILDS[build].name;
-  const ver = versions[build] || (ed && ed.version) || '';
+  const ver = (bv && bv.version) || versions[build] || (ed && ed.version) || '';
+  const none = build === 'physics' ? ', no units' : ', no add-ons';
   box.innerHTML = `<strong>Selected: ${esc(title)}</strong> ${esc(ver)}` +
-    (pk ? (pk.length ? ' with ' + esc(listText(pk.map(p => PACK_SHORT[p]))) : ', no add-ons') : '') +
-    (size ? ` &middot; app ${(size / 1e6).toFixed(2)} MB (${size.toLocaleString('en-US')} bytes of ${(2818045).toLocaleString('en-US')})` : '') +
-    ` &middot; <a id="dl-ed" href="files/${esc(file)}" download="${esc(file)}">Download ${esc(file)}</a>`;
+    (pk ? (pk.length ? ' with ' + esc(listText(pk.map(p => PACK_SHORT[p]))) : none) : '') +
+    (size ? ` &middot; app ${(size / 1e6).toFixed(2)} MB (${size.toLocaleString('en-US')} bytes of ${LIMIT.toLocaleString('en-US')})` : '') +
+    (file ? ` &middot; <a id="dl-ed" href="files/${esc(file)}" download="${esc(file)}">Download ${esc(file)}</a>`
+      : ' &middot; <strong>no bundle for this combination</strong> (see below the boxes: why, and what fits)');
   document.querySelectorAll('.ed-opt').forEach(o => o.classList.toggle('on', o.querySelector('input').checked));
 }
 
@@ -283,14 +302,30 @@ function showEdition(file, pk) {
 // one turned on turned off, and the way back to the standard one
 function showPacks() {
   const box = $('packs');
-  box.hidden = !(packs && build === 'normal');
+  box.hidden = !packs;
   if (!packs) return;
   const std = code === packs.default, pk = packsOf(code);
+  box.querySelector('.pk-title').textContent = build === 'physics' ? 'Units' : 'Add-ons';
+  if (build === 'physics') box.open = true; // (the Physics edition's units: always in view)
   $('pk-state').textContent = std ? 'Standard' : pk.length ? pk.map(p => PACK_SHORT[p]).join(', ') : 'None';
   $('pk-state').classList.toggle('changed', !std);
-  box.querySelectorAll('.addon').forEach(t => { t.setAttribute('aria-pressed', String(inCode(code, t.dataset.pack))); });
-  $('pk-note').hidden = !note;
-  $('pk-note').textContent = note;
+  box.querySelectorAll('.addon').forEach(t => {
+    t.hidden = !packs.packs.includes(t.dataset.pack);
+    t.setAttribute('aria-pressed', String(!t.hidden && inCode(code, t.dataset.pack)));
+  });
+  const nb = $('pk-note');
+  nb.hidden = !!packs.builds[code];
+  if (!packs.builds[code]) {
+    const tb = (packs.too_big || {})[code];
+    const what = pk.length ? listText(pk.map(p => PACK_SHORT[p])) : (build === 'physics' ? 'no units' : 'no add-ons');
+    const why = pk.length === 0 ? 'pick at least one.'
+      : tb ? `together they measured ${Number(tb).toLocaleString('en-US')} bytes, over the app's limit of ${LIMIT.toLocaleString('en-US')} (43 flash pages).`
+        : `no bundle was built for this combination in this release (each app is limited to ${LIMIT.toLocaleString('en-US')} bytes).`;
+    const alts = alternatives();
+    nb.innerHTML = `<strong>${esc(what)}: nothing to install.</strong> ${esc(why)} Nothing was unticked for you.` +
+      (alts.length ? ' Bundles that exist: ' + alts.map(k => `<button type="button" class="pk-alt" data-code="${k}">${esc(listText(packsOf(k).map(p => PACK_SHORT[p])) || 'none')} (${(packs.builds[k].size / 1e6).toFixed(2)} MB)</button>`).join(' ') : '');
+    nb.querySelectorAll('.pk-alt').forEach(b => b.addEventListener('click', () => setCode(b.dataset.code)));
+  }
   $('pk-reset').hidden = std;
 }
 
@@ -306,40 +341,30 @@ async function recheck() {
   }
 }
 
-// The combination with p in (on) or out: the one asked for if it was built, else, among those built
-// with p so, the one keeping the most of the packs checked, then those checked last
-function withPack(c, p, on) {
-  const want = codeWith(c, p, on);
-  if (packs.builds[want]) return want;
-  let best = null, score = -1;
-  for (const k of Object.keys(packs.builds)) {
-    if (k.length !== want.length || inCode(k, p) !== on || packs.packs.some(q => inCode(k, q) && !inCode(want, q))) continue;
-    const kept = packsOf(k).filter(q => q !== p);
-    const sc = kept.length * 100 + kept.reduce((a, q) => a + picked.indexOf(q) + 1, 0);
-    if (sc > score) { best = k; score = sc; }
-  }
-  return best;
+// (personal edition) the bundles to offer when the boxes ticked have none: those keeping the most of the units
+// ticked (a built combination within the ticked ones, none of them inside another), then the standard one
+function alternatives() {
+  const ks = Object.keys(packs.builds).filter(k => k.length === code.length && k !== code);
+  const within = ks.filter(k => packsOf(k).length && packsOf(k).every(p => inCode(code, p)));
+  const best = within.filter(k => !within.some(o => o !== k && packsOf(k).every(p => inCode(o, p))));
+  if (!best.includes(packs.default)) best.push(packs.default);
+  return best.filter(k => packs.builds[k]);
 }
 
-// A pack checked or unchecked: the combination that has room, then the calculator checked again
-// (the memory it needs) if one is connected
-async function togglePack(p, on) {
+// A combination picked (a box, or an alternative offered): exactly that one, then the calculator checked again
+async function setCode(next) {
   if (busy || waitingReset || v3Stage) { showPacks(); return; } // (the tiles are disabled then anyway)
-  let next;
-  if (!on && lastDrop && lastDrop.p === p) { // (the pack that turned others off: they come back)
-    next = codeWith(code, p, false);
-    for (const q of lastDrop.off) if (packs.builds[codeWith(next, q, true)]) next = codeWith(next, q, true);
-  } else next = withPack(code, p, on);
-  if (!next) { showPacks(); return; }
-  const off = packsOf(code).filter(q => q !== p && !inCode(next, q));
-  if (on) picked = picked.filter(q => q !== p).concat(p);
-  picked = picked.filter(q => inCode(next, q));
-  picked = picked.concat(packsOf(next).filter(q => !picked.includes(q)));
-  lastDrop = on && off.length ? { p, off } : null;
-  note = off.length ? `${listText(off.map(q => PACK_SHORT[q]))} turned off: ${off.length > 1 ? "they don't" : "it doesn't"} fit with ${PACK_SHORT[p]}.` : '';
   code = next;
+  picked = packsOf(code);
+  note = '';
   showBuild();
-  await recheck();
+  updateInstall();
+  if (fileOf(build)) await recheck();
+}
+
+// A box ticked or unticked: that box alone changes (never another one)
+async function togglePack(p, on) {
+  await setCode(codeWith(code, p, on));
 }
 
 // Back to standard: the default combination (FlowCE.b84)
@@ -353,28 +378,29 @@ async function resetPacks() {
   await recheck();
 }
 
-// files/packs.json read: the add-ons show, with the packs a link asks for (?packs=vectors,stats; ?packs=none)
-// if they were built together; a pack no bundle has: no tile
-function setupPacks(j) {
+// files/packs.json (Math) or files/physics.json (Physics) read: the boxes show, with the units a link asks for
+// (?packs=vectors,stats; ?units=circular; ?packs=none): exactly those, built or not (then: why, and what fits)
+let tilesWired = false;
+function setupPacks(j, ed = 'normal') {
   if (!j || !Array.isArray(j.packs) || !j.builds || !j.builds[j.default] || j.packs.some(p => !PACK_NAMES[p])) return;
-  packs = j;
-  code = j.default;
-  const asked = new URLSearchParams(location.search).get('packs');
-  if (asked !== null) {
+  const q = new URLSearchParams(location.search);
+  const asked = q.get('units') !== null ? q.get('units') : q.get('packs');
+  let c = j.default;
+  if (asked !== null && ed === build) {
     const names = asked.toLowerCase().split(/[\s,+]+/).filter(Boolean);
-    let c = '0'.repeat(j.packs.length);
-    for (const n of names) if (j.packs.includes(n)) c = codeWith(c, n, true);
-    if (j.builds[c]) code = c;
+    c = '0'.repeat(j.packs.length);
+    for (const n of names) { const i = j.packs.indexOf(n); if (i >= 0) c = c.slice(0, i) + '1' + c.slice(i + 1); }
   }
-  picked = packsOf(code);
-  const none = '0'.repeat(j.packs.length);
-  document.querySelectorAll('#packs .addon').forEach(t => {
-    const p = t.dataset.pack;
-    if (!j.packs.includes(p) || !j.builds[codeWith(none, p, true)]) { t.hidden = true; return; }
-    t.addEventListener('click', () => togglePack(p, !inCode(code, p)));
-  });
-  $('pk-reset').addEventListener('click', resetPacks);
-  if (code !== j.default) $('packs').open = true; // (a link's packs: shown)
+  cats[ed] = { packs: j, code: c, picked: j.packs.filter((p, i) => c[i] === '1') };
+  if (ed === build) { packs = j; code = c; picked = cats[ed].picked; }
+  if (!tilesWired) {
+    tilesWired = true;
+    document.querySelectorAll('#packs .addon').forEach(t => {
+      t.addEventListener('click', () => { if (packs && packs.packs.includes(t.dataset.pack)) togglePack(t.dataset.pack, !inCode(code, t.dataset.pack)); });
+    });
+    $('pk-reset').addEventListener('click', resetPacks);
+  }
+  if (ed === build && code !== j.default) $('packs').open = true; // (a link's packs: shown)
   showBuild();
   updateInstall();
 }
@@ -386,15 +412,21 @@ async function choose(b) {
     document.querySelector(`input[name="build"][value="${build}"]`).checked = true;
     return;
   }
+  if (cats[build]) { cats[build].code = code; cats[build].picked = picked; }
   build = b;
+  packs = cats[b] ? cats[b].packs : null;
+  code = cats[b] ? cats[b].code : null;
+  picked = cats[b] ? cats[b].picked : [];
+  note = '';
   showBuild();
-  await recheck();
+  updateInstall();
+  if (fileOf(build)) await recheck();
 }
 
 // (nothing to click while INST runs: whatever reaches the calculator then could cancel its reset)
 function updateInstall() {
   const locked = busy || waitingReset || !!v3Stage;
-  $('btn-install').disabled = locked || !calc || !state || state.blocked ||
+  $('btn-install').disabled = locked || !calc || !state || state.blocked || !fileOf(build) ||
     ((state.needErase || state.route === 'v3') && !$('erase-ok').checked);
   document.querySelectorAll('input[name="build"]').forEach(r => { r.disabled = locked || r.dataset.off === '1'; });
   document.querySelectorAll('#packs .addon, #pk-reset').forEach(i => { i.disabled = locked; });
@@ -757,6 +789,7 @@ async function proceed(c) {
 async function install() {
   if (busy || !calc || !state || state.blocked) return;
   if (v3Stage || waitingReset) return;
+  if (!fileOf(build)) return; // (no bundle for the boxes ticked: nothing is sent)
   if ((state.needErase || state.route === 'v3') && !$('erase-ok').checked) return;
   count('start');
   busy = true;
@@ -764,6 +797,7 @@ async function install() {
   $('btn-connect').disabled = true;
   let c = calc;
   try {
+    await loadBundle(); // (the bundle of exactly what is ticked now)
     if (state.route === 'v3') await loadV3(); // fail before an archive erase if files are unavailable
     if (state.needErase) {
       const stop = ticking('st-install', 'Erasing the calculator. It shows <em>"Arc Vars &amp; Apps Cleared"</em> when it\'s done; nothing to press.');
@@ -869,7 +903,8 @@ function init() {
     r.checked = r.value === build;
     r.addEventListener('change', () => { if (r.checked) choose(r.value); });
   });
-  fetch('files/packs.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(setupPacks);
+  for (const [ed, f] of Object.entries(CATALOG))
+    fetch('files/' + f, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => setupPacks(j, ed));
   fetch('files/editions.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { editions = j; showBuild(); });
   for (const k of Object.keys(BUILDS)) {
     fetch('files/' + BUILDS[k].ver).then(r => (r.ok ? r.text() : '')).catch(() => '').then(t => {
