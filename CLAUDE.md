@@ -4,13 +4,23 @@ Fork of tommyb3ll/FlowCE (remote `upstream`) for one student's TI-84 Plus CE. Ea
 **pack**, like upstream's series/vectors packs: its own makefile flag, menu, forms and steps code. Units stay
 in source when the next one comes; the installer page lets the student pick which are in the bundle.
 
+**Standing rule: every unit ever offered stays available as an optional checkbox** (both editions). Never silently
+untick a choice or drop an older unit. A combination that doesn't fit: first reduce duplication (shared text,
+`tools/personal/phzip.sh`'s compression, code that plan lines can replace), then the page shows that combination's
+measured size and the limit beside the boxes and offers the bundles that exist (installer.js `showPacks`/
+`alternatives`); Install and the download send exactly what is ticked, or nothing. Keep direct links working
+(`FlowCE.b84`, `FlowCE-Physics.b84`, every file a live catalog listed) and older versions in the GitHub releases.
+`tools/personal/catalog_check.py` (run by `site_build.sh` and `publish.ps1`) fails if a unit or file of the live
+page's catalog would disappear; `live_check.py` (end of `publish.ps1`) checks every published file's SHA-256.
+
 When the user says **"Here's my next unit recap"**, do the steps below in order.
 
 ## Units so far
 | Pack | Flag | Menu | Code | Tests |
 |---|---|---|---|---|
 | calc3 | `CALC3=1` / `FLOWCE_CALC3` | more → Calc 3 → Sets 32-38 (19 tools) | `src/steps_c3.inc`, `m_c3`/`AF_C3` in `src/focus_menu.cc` | `tests/calc3/` |
-| physics: momentum (Physics edition) | `PHYS=1` / `FLOWCE_PHYS` | at launch, or more → Physics → Collisions and momentum (56 problems, 10 concepts), Physics Math Tools | `src/steps_ph.inc`, `#ifdef FLOWCE_PHYS` in `src/focus_menu.cc` | `tests/physics/` |
+| physics: momentum (Physics edition) | `PHYS=1` / `FLOWCE_PHYS`, unit `PHMOM=1` / `FLOWCE_PH_MOM` | at launch, or more → Physics → Collisions and momentum (56 problems, 10 concepts), Physics Math Tools | `src/steps_ph_rows.inc` (rows 1-56), `src/steps_ph.inc`, `#ifdef FLOWCE_PHYS` in `src/focus_menu.cc` | `tests/physics/` (cases.txt) |
+| physics: uniform circular motion | `PHUCM=1` / `FLOWCE_PH_UCM` | Physics guide → Uniform circular motion: Solve by situation (A-G), FRQ Coach (6 FRQs, packet order), Formulas & diagrams (85 rows) | `src/steps_ph_ucm.inc` (u0-u84), lists `u0..u16` in `focus_menu.cc` | `tests/physics/ucm_cases.txt`, `ucm_check.py`, `cemu_ucm.sh` |
 
 Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A new unit appends a digit.
 
@@ -19,17 +29,44 @@ Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A n
   stay byte-identical when Physics changes: every Physics change is under `FLOWCE_PHYS`, or keeps the Math build's
   preprocessed code the same. Check: rebuild it and compare `_DEMO.bin` with `~/flowce/ref/math-personal-3_DEMO.bin`
   (SHA-256 `ab4609...`, the app of the tested `FlowCE.b84` 2db73f68...).
-- **AP Physics C: Mechanics**: `FlowCE-Physics.b84` = `en-steps-q000001-v15` (6th digit PHYS=1, no other pack; it
-  opens on its guide: console.cc sets `focus_guide_start` at the first key). Site: `releases/<rel>/versions.txt`
-  gives each bundle's version; `site_personalize.py` writes `files/editions.json`, `version-physics.txt`, the chooser.
-- **Physics guide** (`src/steps_ph.inc`): each problem one row of `PH[]` (axis, fields, plan, answers, card; format at
-  the file's top), the menus in `focus_menu.cc` (`#ifdef FLOWCE_PHYS`: `c3n0..c3n13`, `C3T` rows = PH index - 1,
-  <= -100 concept cards `steps_ph_concepts.inc`, rows with a template or action = Physics Math Tools). A new physics
-  unit: rows appended to PH[], a family list, cases in `tests/physics/cases.txt` + `independent_check.py`.
+- **AP Physics C: Mechanics**: units as checkboxes (installer: "Units", `files/physics.json`, same shape as
+  packs.json). Variant `en-steps-q000001XY-i20-v15`: 6th digit PHYS=1, 7th PHMOM, 8th PHUCM. Bundles
+  (`tools/personal/physics_build.sh <rel> <version>`): `FlowCE-Physics-collisions.b84`, `-circular.b84`,
+  `-collisions-circular.b84`, and `FlowCE-Physics.b84` = the default (both). It opens on its guide (console.cc sets
+  `focus_guide_start` at the first key). Site: `releases/<rel>/versions.txt` gives each bundle's version,
+  `physics-sizes.txt` the sizes; `site_personalize.py` writes `files/editions.json`, `physics.json`, `catalog.json`
+  (+ SHA-256s), `version-physics.txt`, the chooser; `tools/personal/too_big.json`: sizes measured for combinations
+  that don't fit (shown on the page).
+- Sizes (v15.0, -i20, personal-5): Collisions 2,767,335; Circular 2,802,759; both 2,814,775 (3.3 KB left).
+  Before compression both were 2,848,679 (30.6 KB over) and Circular alone 2,823,431.
+- **Rows are compressed**: the problems' text is `src/steps_ph_rows.inc` + `steps_ph_ucm.inc` (PH_SRC[], never in the
+  app); `bash tools/personal/phzip.sh` writes `src/steps_ph_z.inc` (Re-Pair grammar + canonical Huffman, 63 KB of
+  text -> 30 KB; each unit's strings only under its flag), decoded one row at a time by `phrow(k)`. **Run phzip.sh
+  after any row change**: the host build compares every decoded row with PH_SRC and stops ("stale") otherwise.
+- **Physics guide** (`src/steps_ph.inc`): each problem one row (axis, fields, plan, answers, card; format at
+  the file's top), the menus in `focus_menu.cc` (`#ifdef FLOWCE_PHYS`: `c3n0..c3n13`, `u0..u16`, `C3T` rows = row - 1,
+  `UL(k)`/`UR(k)` for circular motion's lists/rows, <= -100 concept cards `steps_ph_concepts.inc`, rows with a
+  template or action = Physics Math Tools). A row with no fields is a page (its steps open at once). A new physics
+  unit: its own `FLOWCE_PH_<X>` flag and rows file, a makefile flag and variant digit, a list in c3n0, `phzip.py`'s
+  units, cases + SymPy checks, a CEmu script, a checkbox (physics.json, PACK_NAMES, a tile in site/index.html).
+  Plan extras (UCM): `%spec` diagrams (focus_steps.cc draw_diag: f force, a acceleration, v velocity, c component),
+  `<expr|pos|neg|zero` sign notes, `?Title~x=e` (only if x not typed), `&dir`, `&fit`, `&trials`; field types `*`
+  rate (2s, 2.5Hz, 33rpm, 4rad/s), `%` sense, `[` list, `@` angle (top/bottom/left/right, rad, symbols); default
+  `?` = optional. Numeric angles become decimals in UCM rows (exact sin/tan of 30 deg nested giac past the stack).
+  A field typed with the others' letters (2m*g) gets their values; a symbolic two-root solve keeps the root without
+  a leading minus. Rows and form indices pass 127 (UCM rows 57-141): `ph_row` is a short, `af_k`/`af_last` are
+  `af_idx` (short under FLOWCE_PHYS only, so the Math app stays identical); a char there opens row -120's garbage.
   The form sends `phy(row,"field",...)`: strings, so 3m, v0, 10,E and point lists reach the solver as typed.
-  A value is kept for the next form of the same list with the same field (back one step, edit, compute again).
+  Values are kept by field name within a list (ph_mem: an FRQ is one list, so a part takes an earlier part's given
+  or an edited value; back one step, edit, compute again).
 - Tests: `python tests/physics/run_phys_tests.py` (66), `python tests/physics/independent_check.py` (SymPy),
-  `bash tests/physics/cemu_physics.sh <bundle> <tag> [sessions]` (CEmu: the nine acceptance problems by the menus).
+  `python tests/physics/run_phys_tests.py tests/physics/ucm_cases.txt` (84), `python tests/physics/ucm_check.py`
+  (SymPy, 119 values), `bash tests/physics/cemu_physics.sh <bundle> <tag> [sessions]` (CEmu: the nine collision
+  acceptance problems; works on any bundle with Collisions), `bash tests/physics/cemu_ucm.sh <bundle> <tag>` (circular
+  motion: all FRQs, edit propagation, formula card, F4 pi, relaunch, a Collisions answer).
+- Class material (the unit's PDF packets: MC with key, FRQ with solutions) stays off the site and out of git; the
+  app's explanations are original. Packet key notes: FRQ 6's key used the bowl radius as the circle's (68 deg; right:
+  66.6 deg, h = 0.0603 m); FRQ 4's graph label 4 pi r^2/g is a typo for 4 pi^2 r/g; FRQ 1(e) accepts no (strictly).
 - personal-4 lesson: the first Physics build stopped at launch with ERR: BAD ADDRESS (as upstream's own 3.0 bundle
   does on OS 5.8.0): `remove_installer_vars` (main.cc) called `_DelVarArc` on an AppIns name whose archive record
   was no longer live. Physics deletes a name only when its record's flag is 0xFC. Tools: `tools/personal/emu/
@@ -113,11 +150,14 @@ upstream's own FlowCE 3.0 bundle stops with ERR: BAD ADDRESS (not investigated).
 1. `bash tools/personal/packs_build.sh personal-N <codes with the new digit>` → `releases/personal-N/`
    (copies upstream v3.0 bundles for combinations without units: `releases/upstream-v3.0/`, from
    github.com/tommyb3ll/FlowCE/releases/tag/v3.0, git-ignored).
-2. `bash tools/personal/site_build.sh personal-N` → `_site/` (verifies FlowCE.b84 has the units).
+   A Physics unit: `bash tools/personal/physics_build.sh personal-N physics-K` (the Math bundles copied from the
+   previous release when Math is unchanged, `versions.txt` kept).
+2. `bash tools/personal/site_build.sh personal-N` → `_site/` (verifies FlowCE.b84 has the units, each Physics
+   bundle its units, and runs catalog_check.py against the live page).
 3. Commit, then the user runs (PowerShell 5.1, needs their GitHub sign-in):
    `powershell -ExecutionPolicy Bypass -File C:\Users\galle\Projects\flowce-personal\tools\personal\publish.ps1 -Release personal-N`
    Same page every time: `https://<user>.github.io/FlowCE/` (gh-pages branch; its history and the GitHub
-   releases keep every earlier version). The script ends by verifying the live FlowCE.b84.
+   releases keep every earlier version). The script ends with live_check.py: every published bundle and catalog, by SHA-256.
 - The page is upstream's installer (backup and erase prompts unchanged) minus upstream's chat, bug form and
   visitor counter. Physical installation is the user's.
 

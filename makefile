@@ -60,8 +60,12 @@ endif
 #   CALC3=1    Multivariable Calculus Honors, ch. 12, sets 32-38: more > Calc 3 (FLOWCE_CALC3, src/steps_c3.inc)
 #   PHYS=1     the Physics edition (AP Physics C: Mechanics): its guide at launch, more > Physics (FLOWCE_PHYS,
 #              src/steps_ph.inc); built with no other pack (tools/personal: en-steps-q000001)
+#   PHMOM=1    with PHYS: its unit 1, momentum and collisions (FLOWCE_PH_MOM, the default)
+#   PHUCM=1    with PHYS: its unit 2, uniform circular motion (FLOWCE_PH_UCM, src/steps_ph_ucm.inc; en-steps-q000001<mom><ucm>)
 CALC3 ?= 0
 PHYS ?= 0
+PHMOM ?= 1
+PHUCM ?= 0
 SERIES ?= 1
 VECTORS ?= 1
 STATS ?= 1
@@ -84,6 +88,12 @@ ifeq ($(STEPS),1)
     endif
     ifeq ($(PHYS),1)
         FEATURE_DEFS += -DFLOWCE_PHYS
+        ifeq ($(PHMOM),1)
+            FEATURE_DEFS += -DFLOWCE_PH_MOM
+        endif
+        ifeq ($(PHUCM),1)
+            FEATURE_DEFS += -DFLOWCE_PH_UCM
+        endif
     endif
 endif
 

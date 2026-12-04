@@ -6,6 +6,7 @@ usage: site_personalize.py <_site dir> <release name> <repo url or ''>"""
 import hashlib, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'site'))
 import packs  # (site/packs.py: an app's size in a bundle)
+packs_max = 2818045
 
 site, rel, repo = pathlib.Path(sys.argv[1]), sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else '')
 p = site / 'index.html'
@@ -33,11 +34,9 @@ if repo:
     s = s.replace('<a href="https://github.com/tommyb3ll/FlowCE">GitHub</a>', f'<a href="{repo}">GitHub</a>', 1)
 banner = ('<p class="pill" style="display:block;margin:0 0 12px">Personal edition ({rel}) of '
           '<a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in two editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; '
-          '<strong>AP Physics C: Mechanics</strong> opens on its physics guide. '
-          'The standard bundle here is Calc 3 with Differential equations: Calc 3 takes Statistics\' place, both don\'t fit. '
-          'Open Add-ons to choose Statistics instead, or turn Calc 3 off for upstream\'s FlowCE 3.0 bundles, unchanged '
-          '(in CEmu on OS 5.8.0.0022 upstream\'s standard bundle stopped at launch with ERR: BAD ADDRESS; the standard '
-          'Calc 3 bundle here was tested there). '
+          '<strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion. '
+          'Math\'s standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics\' place: both don\'t fit). '
+          'A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. '
           'Not an official FlowCE release.</p>').format(rel=rel)
 s = s.replace('<section class="hero wrap">\n  <div class="hero-text">\n', '<section class="hero wrap">\n  <div class="hero-text">\n    ' + banner + '\n', 1) \
     if '<section class="hero wrap">\n  <div class="hero-text">\n' in s else \
@@ -66,12 +65,12 @@ chooser = f"""<section id="edition" class="wrap" style="padding-top:18px">
     <label class="opt ed-opt">
       <input type="radio" name="build" value="physics">
       <span class="opt-head"><strong>AP Physics C: Mechanics</strong> <span class="ver" data-ver="physics"></span></span>
-      <span class="opt-text">Opens on the physics guide: Collisions and momentum first, then Physics Math Tools (solve, rearrange, d/dt, integrals, vectors, degrees, graph). No Calc 3.</span>
+      <span class="opt-text">Opens on the physics guide. Units (tick them below): Momentum, Impulse &amp; Collisions; Uniform Circular Motion (Solve by situation, FRQ Coach, Formulas &amp; diagrams). Physics Math Tools always. No Calc 3.</span>
     </label>
   </div>
   <p id="ed-info" aria-live="polite" style="margin:10px 0 6px"></p>
   <p class="fine"><strong>Switching editions replaces the other one.</strong> Both are the app <em>FlowCE</em> and each takes about 2.8 MB of the calculator's archive, so the other edition never fits beside it: when you connect, the page reads the free memory and, if the edition you picked doesn't fit, asks you to confirm the erase (the checkbox under Install). It then resets the calculator's archive (MEM &rarr; Reset &rarr; Archive &rarr; Both): every app, the installed FlowCE edition included, and every archived variable or program is deleted. The install itself ends with &ldquo;RAM Cleared&rdquo;, so programs and variables in RAM go too. Back up with TI Connect CE first. On OS 5.8.5 the page's v3 installer also erases RAM, apps and archive, after the same confirmation.</p>
-  <p class="fine">Earlier releases stay downloadable: <a href="{prev}">GitHub releases</a> (personal-3: the Math edition as it was, the same FlowCE.b84 as here).</p>
+  <p class="fine">Earlier releases stay downloadable: <a href="{prev}">GitHub releases</a> (personal-3: the Math edition as it was, the same FlowCE.b84 as here; personal-4: the first Physics edition, collisions only).</p>
 </section>
 """
 if '<main>\n' in s: s = s.replace('<main>\n', '<main>\n' + chooser, 1)
@@ -84,6 +83,38 @@ for key, f, title, ver in (('normal', 'FlowCE.b84', 'Math', math_ver), ('physics
     if b.exists():
         eds[key] = {'title': title, 'file': f, 'version': ver, 'size': packs.app_size(b), 'sha256': hashlib.sha256(b.read_bytes()).hexdigest()}
 (site / 'files' / 'editions.json').write_text(json.dumps(eds, indent=1) + '\n')
+
+# ---- the catalogs (installer.js: each edition's boxes): Math's add-ons in packs.json (site/packs.py; here each build's
+# SHA-256 and the sizes measured for combinations that don't fit), the Physics units in physics.json (releases/<rel>/
+# physics-sizes.txt: tools/personal/physics_build.sh), both in catalog.json (tools/personal/catalog_check.py compares
+# it with the live page's: no unit or file offered before may disappear)
+MEASURED = json.loads((pathlib.Path(__file__).parent / 'too_big.json').read_text())
+sha = lambda f: hashlib.sha256((site / 'files' / f).read_bytes()).hexdigest()
+pj = site / 'files' / 'packs.json'
+pk = json.loads(pj.read_text())
+for c, b in pk['builds'].items():
+    b['sha256'] = sha(b['file'])
+    if b['file'] in vers: b['version'] = vers[b['file']]
+pk['too_big'] = {c: n for c, n in MEASURED.get('math', {}).items() if c not in pk['builds']}
+pj.write_text(json.dumps(pk, indent=1) + '\n')
+ph = {'packs': ['collisions', 'circular'], 'default': '11', 'max': packs_max, 'builds': {}, 'too_big': {}}
+sz = pathlib.Path('releases') / rel / 'physics-sizes.txt'
+if sz.exists():
+    for line in sz.read_text().split('\n'):
+        f = line.split()
+        if len(f) < 5: continue
+        c, size, fits, name = f[0], int(f[1]), f[3], f[4]
+        if fits == 'fits' and (site / 'files' / name).exists():
+            ph['builds'][c] = {'file': name, 'size': packs.app_size(site / 'files' / name), 'sha256': sha(name), 'version': vers.get(name, '')}
+        else:
+            ph['too_big'][c] = size
+    for c, n in MEASURED.get('physics', {}).items():
+        if c not in ph['builds']: ph['too_big'].setdefault(c, n)
+    if ph['default'] not in ph['builds']:
+        raise SystemExit('site_personalize: no bundle for the Physics default (both units)')
+    (site / 'files' / 'physics.json').write_text(json.dumps(ph, indent=1) + '\n')
+(site / 'files' / 'catalog.json').write_text(json.dumps({'release': rel, 'editions': {'math': pk, **({'physics': ph} if ph['builds'] else {})},
+                                                        'files': sorted(x.name for x in (site / 'files').glob('*.b84'))}, indent=1) + '\n')
 if 'Personal edition (' not in s:
     raise SystemExit('site_personalize: the banner found no place (upstream page changed?)')
 for bad in ('gc.zgo.at', 'chat.js', 'firebase', 'id="bug-form"'):

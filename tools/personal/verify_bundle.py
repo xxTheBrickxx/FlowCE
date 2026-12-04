@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check a FlowCE bundle (.b84: a path or an https URL, e.g. the page's files/FlowCE.b84): its installer files,
 its app's size against INST's limit, and whether the app has this edition's units (the strings of their menus).
-usage: python tools/personal/verify_bundle.py <file or URL> [--expect calc3] [--expect-not calc3]"""
+usage: python tools/personal/verify_bundle.py <file or URL> [--expect calc3] [--expect-not calc3] [--sha256 HEX]
+(units: calc3, physics, collisions, circular)"""
 import io, re, sys, urllib.request, zipfile
 
 MAX = 2818045
 MARKERS = {'calc3': [b'Sets 32-38', b'impl3(', b'rates3(', b'Tangent plane: F(x,y,z) = c'],
-           'physics': [b'Collisions and momentum...', b'Physics Math Tools...', b'phy(', b'Max compression (2 carts)']}
+           'physics': [b'Physics Math Tools...', b'phy('],  # (the Physics edition, any of its units)
+           'collisions': [b'Collisions and momentum...', b'Max compression (2 carts)'],
+           'circular': [b'Uniform circular motion...', b'FRQ Coach (packet order)...', b'Solve by situation...']}
 
 
 def main():
@@ -35,6 +38,12 @@ def main():
         print(f'  unit {unit}: {"present" if has else "absent" if not found else "partial " + str(found)}')
         if unit in want: ok &= has
         if unit in wantnot: ok &= not found
+    if '--sha256' in sys.argv:
+        import hashlib
+        want_sha = sys.argv[sys.argv.index('--sha256') + 1].lower()
+        got = hashlib.sha256(data).hexdigest()
+        print(f'  sha256 {got}: {"as expected" if got == want_sha else "DIFFERENT from " + want_sha}')
+        ok &= got == want_sha
     print('OK' if ok else 'FAILED')
     return 0 if ok else 1
 

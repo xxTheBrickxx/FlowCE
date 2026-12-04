@@ -10,152 +10,85 @@
 //  fl  fields, ';' between them: name~word~label~default~hint. name: the plan's identifier, after a type:
 //      ^ a vector in the plane: (3,-4), 10,E, 20,S, 15,N30E or 12,210 (degrees from east, counterclockwise);
 //      # corner points (t,F); @ an angle in degrees; $ a function (of t or x); none: a value or a symbol (3m, v0).
-//      default: the value of an empty field ("": needed). word: before the label in the form.
+//      default: the value of an empty field ("": needed; "?": optional, worked out by a ? line when empty).
+//      More types (circular motion): * a rate (2s a period, 2.5Hz, 33rpm, 4rad/s; kept as rev/s); % a sense
+//      (ccw 1, cw -1; speeding 1, constant 0, slowing -1); [ a list (0.3,0.3,0.4). @ also takes top, bottom,
+//      left, right (90 270 180 0) and radians (pi/6rad); a symbol stays a symbol. word: before the label.
 //  pl  steps, '\n' between them: Title~target=expression (computed), Title~lhs=rhs@name (solved for name),
 //      Title~=lhs=rhs (shown with the values, nothing computed), Title~&builtin, !text (a note). An empty title
 //      goes on with the step above. A third part (Title~shown~computed) is the line shown in place of the plan's.
+//      ?Title~x=e: computed only if x was not typed (else the value typed is used); %spec: a diagram (focus_steps
+//      draw_diag); <e|text|text|text: a note by the sign of e (positive, negative, zero); &fit &trials &dir.
 //  an  answers, ';' between them: name~unit~kind. kind: s signed (its direction from ax), m a size, n no
-//      direction, v a vector in the plane (its size and its compass direction)
+//      direction, v a vector in the plane (its size and its compass direction), d an angle (radians, in degrees)
 //  cd  the formula card: '$' lines math, the others text (what the symbols mean, when the formula holds)
+// The units: FLOWCE_PH_MOM (momentum, collisions: rows 1-56) and FLOWCE_PH_UCM (circular motion, steps_ph_ucm.inc,
+// after them); a build has either or both (makefile PHMOM, PHUCM; focus_menu.cc numbers its menus to match).
 #include "steps_c3core.inc"
+#ifdef HOSTGIAC // (the host build tests both units)
+#define FLOWCE_PH_MOM
+#define FLOWCE_PH_UCM
+#endif
 
 struct phprob { const char * ax, * fl, * pl, * an, * cd; };
-// ---- shared pieces
-#define PH_MV "m~mass~m~~mass in kg: 3, or m;"
-#define PH_VIF "v_i~before~v_i~~velocity just before, signed: + or -;v_f~after~v_f~~velocity just after, signed (sticks: 0)"
-#define PH_P "Momentum p = m v, before and after~p_i=m*v_i\n~p_f=m*v_f\n"
-#define PH_DP PH_P "Change in momentum: final minus initial~p_f-p_i=p_f-p_i\n"
-#define PH_ALL3 PH_DP "Its size (what |p_f - p_i| asks)~abs(p_f-p_i)=abs(p_f-p_i)\nChange in the size of p (|p_f| - |p_i|)~abs(p_f)-abs(p_i)=abs(p_f)-abs(p_i)\n" \
-  "!p_f - p_i is a vector change: a reversal adds the two sizes. |p_f| - |p_i| only compares the sizes, so it is a different number.\n"
-#define PH_CBOUNCE "$J_net=p_f-p_i=m*v_f-m*v_i\n$p=m*v\nv_i, v_f: signed velocities (+ along the axis)\nJ_net: impulse of the NET force (all forces)\nholds for any motion: Newton's 2nd law over time"
-#define PH_CFORCE "$F_avg=J_net/dt\n$J_net=J_contact+J_gravity, J_gravity=-m*g*dt\ndt: contact time (s); up is +\nF_avg: average force over dt; contact force\n= the floor's or wall's push alone"
-#define PH_DROP "Speed at impact from the drop (m g h = m v^2/2)~v_i=-sqrt(2*g*h_1)\nSpeed after, from the rebound height~v_f=sqrt(2*g*h_2)\n"
-#define PH_G "g~gravity~g~9.8~free-fall acceleration, m/s^2"
-#define PH_CSTICK "$m_1*v_1+m_2*v_2=(m_1+m_2)*v\nv: the common velocity after they join\nvalid when no outside impulse acts during\nthe hit (friction, a push): the hit is short\nkinetic energy is NOT conserved"
-#define PH_F12 "m_1~mass~m_1~~first object's mass;v_1~velocity~v_1~~first object's velocity, signed;m_2~mass~m_2~~second object's mass;v_2~velocity~v_2~0~second's velocity, signed (empty: at rest)"
-#define PH_CELAS "$m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f\n$v_1-v_2=-(v_1f-v_2f)\n$v_1f=((m_1-m_2)*v_1+2*m_2*v_2)/(m_1+m_2)\nelastic: kinetic energy conserved too\nequal masses swap velocities"
-#define PH_V2D "^v_1~velocity~v_1~~10,E or 20,S or (3,-4) or 15,N30E;m_2~mass~m_2~~second object's mass;^v_2~velocity~v_2~~speed,direction or (x,y) components"
-#define PH_C2D "$m_1*v_1+m_2*v_2=(m_1+m_2)*v\none equation for x (east +), one for y (north +)\nvelocities: (x,y), or speed,direction: 10,E\n15,N30E: 30 deg from north toward east\nvalid: no outside impulse during the hit"
-#define PH_CEXP "$M*v_0=m_1*v_1+m_2*v_2\n$v_cm=(m_1*v_1+m_2*v_2)/(m_1+m_2)\nM=m_1+m_2: total mass; v_0 before\ninternal forces only: momentum and v_cm\ndo not change (the explosion is internal)"
-#define PH_CSPR "$U=k*x^2/2\n$m_1*v_1+m_2*v_2=(m_1+m_2)*v\nat max compression both move together\n(same v, can be nonzero); the spring holds\nthe kinetic energy lost: U=K_before-K_after"
-static const phprob PH[] = {
-  // 1-3 it bounces off a floor (up +): p_f - p_i, |p_f - p_i|, |p_f| - |p_i|: all three worked, the one asked boxed
-  {"up|down", PH_MV PH_VIF, PH_ALL3, "p_f-p_i~kg*m/s~s", PH_CBOUNCE},
-  {"up|down", PH_MV PH_VIF, PH_ALL3, "abs(p_f-p_i)~kg*m/s~m", PH_CBOUNCE},
-  {"up|down", PH_MV PH_VIF, PH_ALL3, "abs(p_f)-abs(p_i)~kg*m/s~n", PH_CBOUNCE},
-  // 4 average net force, 5 average contact force (gravity counts), 6 floor's impulse with no contact time
-  {"up|down", PH_MV PH_VIF ";dt~contact~dt~~contact time in s", PH_DP "Impulse of the net force~J_net=p_f-p_i\nAverage net force~F_net=J_net/dt", "F_net~N~s", PH_CFORCE},
-  {"up|down", PH_MV PH_VIF ";dt~contact~dt~~contact time in s;" PH_G, PH_DP "Impulse of the net force~J_net=p_f-p_i\nGravity's impulse (down: -)~J_g=-m*g*dt\nNet = contact + gravity, so~J_c=J_net-J_g\nAverage contact force (the floor alone)~F_c=J_c/dt", "F_c~N~s", PH_CFORCE},
-  {"up|down", PH_MV PH_VIF, PH_DP "Impulse of the net force~J_net=p_f-p_i\n!No contact time: assume a short impact. Gravity's impulse m g dt is then tiny next to J_net, so the floor's impulse is about J_net.\nFloor's impulse (short-impact approximation)~J_c=J_net", "J_c~N*s~s", PH_CFORCE},
-  // 7 v_f from the impulse, 8 contact time from the average net force
-  {"up|down", PH_MV "v_i~before~v_i~~velocity before, signed;J~impulse~J_net~~net impulse, signed", "Impulse-momentum theorem~J=m*v_f-m*v_i@v_f", "v_f~m/s~s", PH_CBOUNCE},
-  {"up|down", PH_MV PH_VIF ";F~force~F_net~~average net force, signed", PH_DP "Impulse of the net force~J_net=p_f-p_i\nContact time: dt = J_net / F_net~dt=J_net/F", "dt~s~n", PH_CFORCE},
-  // 9 forces given: the velocity after (it may still move down)
-  {"up|down", PH_MV "v_i~before~v_i~~velocity before, signed (down: -);F_c~contact~F_c~~average upward contact force, N;dt~time~dt~~how long it pushes, s;" PH_G,
-   "Net force: the contact force up, gravity down~F_net=F_c-m*g\nImpulse of the net force~J_net=F_net*dt\nVelocity after: v_f = v_i + J_net / m~v_f=v_i+J_net/m", "v_f~m/s~s", PH_CFORCE},
-  // 10 dropped from h_1, rebounds to h_2: impulse; 11 with the contact time: the floor's average force
-  {"up|down", PH_MV "h_1~dropped~h_1~~drop height, m;h_2~rebound~h_2~~rebound height, m;" PH_G, PH_DROP PH_DP "Impulse of the net force~J_net=p_f-p_i", "J_net~N*s~s",
-   "$v=sqrt(2*g*h)\n$J_net=m*v_f-m*v_i\nup is +: v_i<0 (falling), v_f>0 (rising)\nh_1: drop height, h_2: rebound height\nno air resistance"},
-  {"up|down", PH_MV "h_1~dropped~h_1~~drop height, m;h_2~rebound~h_2~~rebound height, m;dt~contact~dt~~contact time, s;" PH_G,
-   PH_DROP PH_DP "Impulse of the net force~J_net=p_f-p_i\nGravity's impulse (down: -)~J_g=-m*g*dt\nNet = contact + gravity, so~J_c=J_net-J_g\nAverage force of the floor~F_c=J_c/dt", "F_c~N~s",
-   "$v=sqrt(2*g*h)\n$F_c=(J_net+m*g*dt)/dt\nup is +; the floor's push alone\nno air resistance"},
-  // 12 rebound height from the speed after, 13 impact speed from the drop height
-  {"", "v~speed~v~~speed leaving the floor, m/s;" PH_G, "Energy: m v^2/2 = m g h~m*v^2/2=m*g*h@h", "h~m~m", "$h=v^2/(2*g)\nkinetic energy at the floor = potential\nenergy at the top; no air resistance"},
-  {"", "h~height~h~~drop height, m;" PH_G, "Energy: m g h = m v^2/2~m*g*h=m*v^2/2@v", "v~m/s~m", "$v=sqrt(2*g*h)\nthe speed just before it hits"},
-  // 14-18 a wall or a puck (right +): the same as the floor's, sideways
-  {"right|left", PH_MV PH_VIF, PH_ALL3, "p_f-p_i~kg*m/s~s", PH_CBOUNCE},
-  {"right|left", PH_MV PH_VIF, PH_ALL3, "abs(p_f-p_i)~kg*m/s~m", PH_CBOUNCE},
-  {"right|left", PH_MV PH_VIF, PH_ALL3, "abs(p_f)-abs(p_i)~kg*m/s~n", PH_CBOUNCE},
-  {"right|left", PH_MV PH_VIF ";dt~contact~dt~~contact time in s", PH_DP "Impulse of the net force~J_net=p_f-p_i\nAverage net force~F_net=J_net/dt", "J_net~N*s~s;F_net~N~s", "$J_net=m*v_f-m*v_i\n$F_avg=J_net/dt\nright is +: v signed\nsideways: gravity does not act along the axis"},
-  {"right|left", PH_MV "v_i~before~v_i~~velocity before, signed;J~impulse~J_net~~net impulse, signed", "Impulse-momentum theorem~J=m*v_f-m*v_i@v_f", "v_f~m/s~s", PH_CBOUNCE},
-  // 19 J from F(t), 20 v_f from F(t)
-  {"right|left", "$F~force~F(t)~~F in t: 10+6t^2 (signed);t_1~from~t_1~0~start time, s;t_2~to~t_2~~end time, s", "Impulse: the area under F(t)~J=integrate(F,t,t_1,t_2)", "J~N*s~s",
-   "$J=integrate(F(t),t,t_1,t_2)\n$p_f=p_i+J\nF(t): the net force, signed\narea below the t-axis counts negative"},
-  {"right|left", "$F~force~F(t)~~F in t: 10+6t^2 (signed);t_1~from~t_1~0~start time, s;t_2~to~t_2~~end time, s;m~mass~m~~mass in kg;v_i~before~v_i~0~velocity at t_1 (empty: at rest)",
-   "Impulse: the area under F(t)~J=integrate(F,t,t_1,t_2)\nImpulse-momentum: p_f = p_i + J~v_f=v_i+J/m", "J~N*s~s;v_f~m/s~s", "$J=integrate(F(t),t,t_1,t_2)\n$v_f=v_i+J/m\nF(t): the net force on the mass m"},
-  // 21-23 a graph: the corner points; J, v_f, the net work (kinetic energy)
-  {"right|left", "#P~graph~(t,F)~~corners: (0,0),(2,4),(4,0),(6,-2)", "&graph\nImpulse = the signed area~J=A", "J~N*s~s", "$J=sum(area of each piece)\none trapezoid between corners: (F_1+F_2)/2*dt\nbelow the t-axis: negative area\nenter every corner, crossings too"},
-  {"right|left", "#P~graph~(t,F)~~corners: (0,0),(2,4),(4,0),(6,-2);m~mass~m~~mass in kg;v_i~before~v_i~0~velocity at the start, signed", "&graph\nImpulse = the signed area~J=A\nImpulse-momentum: p_f = p_i + J~v_f=v_i+J/m", "J~N*s~s;v_f~m/s~s",
-   "$J=sum(signed areas)\n$v_f=v_i+J/m\nthe graph is the net force"},
-  {"right|left", "#P~graph~(t,F)~~corners: (0,0),(2,4),(4,0),(6,-2);m~mass~m~~mass in kg;v_i~before~v_i~0~velocity at the start, signed", "&graph\nImpulse = the signed area~J=A\nImpulse-momentum: p_f = p_i + J~v_f=v_i+J/m\nNet work = change in kinetic energy~W=m*v_f^2/2-m*v_i^2/2", "W~J~n",
-   "$W_net=K_f-K_i=m*v_f^2/2-m*v_i^2/2\nwork-energy theorem; v_f from the impulse"},
-  // 24 a graph of the force's size: its direction asked
-  {"right|left", "#P~graph~(t,abs(F))~~corners of the size graph: (0,0),(1,5),(3,0);s~sign~s~~direction: 1 for +, -1 for -", "&graph\nThe graph gives the size; the direction is its sign~J=s*A", "J~N*s~s",
-   "$J=s*(area)\na graph of |F| has no sign: the problem's\nwords give the direction (s=1 or -1)"},
-  // 25 v(t) given: F = m dv/dt at a time
-  {"right|left", PH_MV "$v~velocity~v(t)~~v in t: 3t^2-2t;t_1~at~t~~the time, s", "Acceleration: a = dv/dt~a=diff(v,t)\nNet force F = m a, at that time~m*a(t_1)~F=m*subst(a,t,t_1)", "F~N~s",
-   "$F_net=m*dv/dt\nconstant mass; v(t): velocity in m/s\nthe net force, at the time asked"},
-  // 26 net work from the speeds, 27 work of F(x), 28 its speed after
-  {"", PH_MV "v_i~before~v_i~~speed before, m/s;v_f~after~v_f~~speed after, m/s", "Net work = change in kinetic energy~W=m*v_f^2/2-m*v_i^2/2", "W~J~n", "$W_net=m*v_f^2/2-m*v_i^2/2\nwork-energy theorem: net work, all forces"},
-  {"right|left", "$F~force~F(x)~~F in x: 6x^2-2x (signed);x_1~from~x_1~0~start position, m;x_2~to~x_2~~end position, m", "Work: the area under F(x)~W=integrate(F,x,x_1,x_2)", "W~J~n",
-   "$W=integrate(F(x),x,x_1,x_2)\nF along the motion; area below the axis: -"},
-  {"right|left", "$F~force~F(x)~~net force in x: 6x^2-2x;x_1~from~x_1~0~start position, m;x_2~to~x_2~~end position, m;m~mass~m~~mass in kg;v_i~before~v_i~0~speed at x_1",
-   "Work: the area under F(x)~W=integrate(F,x,x_1,x_2)\nWork-energy: m v_f^2/2 = m v_i^2/2 + W~m*v_f^2/2=m*v_i^2/2+W@v_f", "v_f~m/s~m", "$W=integrate(F(x),x,x_1,x_2)\n$m*v_f^2/2=m*v_i^2/2+W\nF: the net force"},
-  // 29 they stick: v, 30 the kinetic energy lost, 31-33 one input missing
-  {"right|left", PH_F12, "Momentum before = momentum after~m_1*v_1+m_2*v_2=(m_1+m_2)*v@v", "v~m/s~s", PH_CSTICK},
-  {"right|left", PH_F12, "Momentum before = momentum after~m_1*v_1+m_2*v_2=(m_1+m_2)*v@v\nKinetic energy before~K_i=m_1*v_1^2/2+m_2*v_2^2/2\nKinetic energy after~K_f=(m_1+m_2)*v^2/2\nLost to heat, sound, deformation~K_lost=K_i-K_f\nThe fraction lost~K_lost/K_i=K_lost/K_i", "K_lost~J~n;K_lost/K_i~~n", PH_CSTICK},
-  {"right|left", "m_1~mass~m_1~~first object's mass;v_1~velocity~v_1~~first object's velocity, signed;v_2~velocity~v_2~0~second's velocity before (empty: at rest);v~after~v~~common velocity after, signed",
-   "Momentum before = momentum after~m_1*v_1+m_2*v_2=(m_1+m_2)*v@m_2", "m_2~kg~m", PH_CSTICK},
-  {"right|left", "m_1~mass~m_1~~first object's mass;m_2~mass~m_2~~second object's mass;v_2~velocity~v_2~0~second's velocity before (empty: at rest);v~after~v~~common velocity after, signed",
-   "Momentum before = momentum after~m_1*v_1+m_2*v_2=(m_1+m_2)*v@v_1", "v_1~m/s~s", PH_CSTICK},
-  {"right|left", "m_1~mass~m_1~~first object's mass;v_1~velocity~v_1~~first object's velocity, signed;m_2~mass~m_2~~second object's mass;v~after~v~~common velocity after, signed",
-   "Momentum before = momentum after~m_1*v_1+m_2*v_2=(m_1+m_2)*v@v_2", "v_2~m/s~s", PH_CSTICK},
-  // 34 elastic: both velocities after; 35 v_1f known: v_2f; 36 v_2f known: v_1f
-  {"right|left", PH_F12, "Momentum is conserved~=m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f\nElastic: the relative velocity reverses~=v_1-v_2=-(v_1f-v_2f)\nSolving the two together~v_1f=((m_1-m_2)*v_1+2*m_2*v_2)/(m_1+m_2)\n~v_2f=((m_2-m_1)*v_2+2*m_1*v_1)/(m_1+m_2)\nCheck: the kinetic energy is the same~K_i=m_1*v_1^2/2+m_2*v_2^2/2\n~K_f=m_1*v_1f^2/2+m_2*v_2f^2/2",
-   "v_1f~m/s~s;v_2f~m/s~s", PH_CELAS},
-  {"right|left", PH_F12 ";v_1f~after~v_1f~~first object's velocity after, signed", "Momentum is conserved~m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f@v_2f\nKinetic energy before~K_i=m_1*v_1^2/2+m_2*v_2^2/2\nKinetic energy after~K_f=m_1*v_1f^2/2+m_2*v_2f^2/2\nLost (0: elastic; negative: impossible without stored energy)~K_lost=K_i-K_f",
-   "v_2f~m/s~s;K_lost~J~n", "$m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f\nmomentum alone; they separate but some\nkinetic energy may be lost (inelastic)"},
-  {"right|left", PH_F12 ";v_2f~after~v_2f~~second object's velocity after, signed", "Momentum is conserved~m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f@v_1f\nKinetic energy before~K_i=m_1*v_1^2/2+m_2*v_2^2/2\nKinetic energy after~K_f=m_1*v_1f^2/2+m_2*v_2f^2/2\nLost (0: elastic; negative: impossible without stored energy)~K_lost=K_i-K_f",
-   "v_1f~m/s~s;K_lost~J~n", "$m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f\nmomentum alone; inelastic: K may drop"},
-  // 37 they stick at an angle, 38 one velocity after known, 39 is this pair possible, 40 outside impulse along an axis, 41 a vector
-  {"2d", "m_1~mass~m_1~~first object's mass;" PH_V2D, "Momentum before, each direction~p=m_1*v_1+m_2*v_2\nTogether after: v = p / (m_1 + m_2)~v=p/(m_1+m_2)", "v~m/s~v", PH_C2D},
-  {"2d", "m_1~mass~m_1~~first object's mass;" PH_V2D ";^v_1f~after~v_1f~~first object's velocity after", "Momentum before, each direction~p=m_1*v_1+m_2*v_2\nThe second's momentum after: the rest~p_2f=p-m_1*v_1f\nIts velocity~v_2f=p_2f/m_2", "v_2f~m/s~v",
-   "$m_1*v_1+m_2*v_2=m_1*v_1f+m_2*v_2f\neach direction (x east, y north) on its own\nno outside impulse during the hit"},
-  {"2d", "^p~before~p~~total momentum before: (x,y) or size,direction;^q_1~after~p_1f~~first object's momentum after;^q_2~after~p_2f~~second object's momentum after", "Total momentum after~q=q_1+q_2\n&possible", "possible~~n",
-   "$p_1f+p_2f=p_before\ntip to tail, the arrows after must end where\nthe arrow before ends: both x and y match\nany pair whose sum differs is impossible"},
-  {"2d", "m_1~mass~m_1~~first object's mass;" PH_V2D ";a~outside~axis~~the outside impulse acts along: x or y", "Momentum before, each direction~p=m_1*v_1+m_2*v_2\n&extaxis", "p_x~kg*m/s~n;p_y~kg*m/s~n",
-   "$J_ext=0 along an axis: p along it conserved\nan outside push along y (the ground, a wall)\nchanges p_y only: p_x stays the same"},
-  {"2d", "^v~vector~v~~(3,-4), 10,E, 20,S or 15,N30E", "The vector, in components~v=v", "v~~v", "$abs(v)=sqrt(v_x^2+v_y^2)\n$theta=atan(abs(v_y)/abs(v_x))\nx: east, y: north; N30E: from north, 30 deg\ntoward east"},
-  // 42 two pieces (at rest or moving), 43 three pieces in the plane, 44 gun and bullet (speed relative to the gun), 45 thrown at an angle
-  {"right|left", "m_1~piece 1~m_1~~mass of a piece: 3m/4;v_1~velocity~v_1~~its velocity after, signed: -v0/2;m_2~piece 2~m_2~~mass of the other piece: m/4;v_0~before~v_0~0~velocity before (empty: at rest)",
-   "Total mass (the pieces together)~M=m_1+m_2\nMomentum before = momentum after~M*v_0=m_1*v_1+m_2*v_2@v_2", "v_2~m/s~s", PH_CEXP},
-  {"2d", "m_1~piece 1~m_1~~mass of piece 1;^v_1~velocity~v_1~~its velocity: 10,E or (3,4);m_2~piece 2~m_2~~mass of piece 2;^v_2~velocity~v_2~~its velocity;m_3~piece 3~m_3~~mass of piece 3",
-   "!From rest: the total momentum is 0 before and after.\nThe third piece's momentum: the rest~p_3=-(m_1*v_1+m_2*v_2)\nIts velocity~v_3=p_3/m_3", "v_3~m/s~v", "$m_1*v_1+m_2*v_2+m_3*v_3=0\nfrom rest; each direction on its own"},
-  {"right|left", "M~gun~M~~gun, cannon or boat mass;m~bullet~m~~bullet, ball or diver mass;u~relative~u~~its speed relative to the gun, signed",
-   "!u is measured from the moving gun: the ground velocity of the bullet is v_b = V + u.\nFrom rest: 0 = M V + m v_b~0=M*V+m*(V+u)@V\nThe bullet's velocity (ground)~v_b=V+u", "V~m/s~s;v_b~m/s~s", "$0=M*V+m*v_b\n$v_b=V+u\nV: gun (recoil), v_b: bullet, both vs ground\nu: relative to the gun"},
-  {"right|left", "M~launcher~M~~mass that recoils (cart, cannon);m~ball~m~~mass thrown;v~speed~v~~its speed vs ground, m/s;@th~angle~theta~~above horizontal, degrees",
-   "!Vertically the ground pushes back; horizontally nothing does: only p_x is conserved.\nHorizontal momentum: 0 = M V + m v cos(theta)~0=M*V+m*v*cos(th)@V", "V~m/s~s", "$0=M*V+m*v*cos(theta)\nfrom rest on a frictionless surface\nonly the horizontal component is conserved"},
-  // 46 a spring pushes them apart, 47 v_cm, 48 v_cm after an outside impulse, 49 recoil energy K = p^2/2m
-  {"right|left", "m_1~mass~m_1~~first mass;m_2~mass~m_2~~second mass;v_1~velocity~v_1~~first's velocity after, signed",
-   "From rest: momentum stays 0~0=m_1*v_1+m_2*v_2@v_2\nThe spring's energy became kinetic energy~U=m_1*v_1^2/2+m_2*v_2^2/2", "v_2~m/s~s;U~J~n", "$0=m_1*v_1+m_2*v_2\n$U=m_1*v_1^2/2+m_2*v_2^2/2\nreleased from rest, no friction"},
-  {"right|left", PH_F12, "Center of mass velocity~v_cm=(m_1*v_1+m_2*v_2)/(m_1+m_2)\n!Collisions and explosions inside the system do not change v_cm: only an outside impulse does.", "v_cm~m/s~s", PH_CEXP},
-  {"right|left", "M~total~M~~total mass of the system;v~before~v_cm~~center of mass velocity before;J~outside~J_ext~~outside impulse, signed",
-   "Outside impulse changes the total momentum: M v_cm' = M v_cm + J~M*w=M*v+J@w", "w~m/s~s", "$M*v_cm'=M*v_cm+J_ext\nonly outside forces change v_cm"},
-  {"", "m_1~mass~m_1~~first mass;m_2~mass~m_2~~second mass;p~momentum~p~~the size each gets, kg*m/s",
-   "!Pushed apart from rest: equal and opposite momenta (and equal impulses).\nKinetic energy K = p^2/(2m)~K_1=p^2/(2*m_1)\n~K_2=p^2/(2*m_2)\nThe lighter one gets more energy~K_1/K_2=K_1/K_2", "K_1~J~n;K_2~J~n", "$K=p^2/(2*m)\nsame size p: K is larger for the smaller m"},
-  // 50 elastic then sticks; 51 max compression; 52 a spring law; 53-54 ballistic pendulum; 55 the dart; 56 spring release then sticks
-  {"right|left", "m_1~block 1~m_1~~first block's mass;m_2~block 2~m_2~~second block's mass;m_3~block 3~m_3~~third block's mass;v_1~velocity~v_1~~first block's velocity",
-   "Stage 1, elastic (momentum and kinetic energy)~v_1a=(m_1-m_2)*v_1/(m_1+m_2)\n~v_2a=2*m_1*v_1/(m_1+m_2)\nStage 2, block 2 sticks to block 3 (momentum)~m_2*v_2a=(m_2+m_3)*v_23@v_23", "v_2a~m/s~s;v_23~m/s~s",
-   "$v_2a=2*m_1*v_1/(m_1+m_2)\n$m_2*v_2a=(m_2+m_3)*v_23\nstage 1 elastic, stage 2 sticks\neach stage's result goes into the next"},
-  {"right|left", PH_F12 ";k~spring~k~~spring constant, N/m",
-   "At max compression they share one velocity (momentum)~m_1*v_1+m_2*v_2=(m_1+m_2)*v@v\nKinetic energy before~K_i=m_1*v_1^2/2+m_2*v_2^2/2\nKinetic energy at max compression~K_f=(m_1+m_2)*v^2/2\nThe spring stores the difference~U=K_i-K_f\nIdeal spring: U = k x^2/2~U=k*x_max^2/2@x_max", "v~m/s~s;U~J~n;x_max~m~m", PH_CSPR},
-  {"", PH_MV "v~speed~v~~speed when it reaches the spring, m/s;$F~spring~F(x)~~spring force at compression x: -50x-10x^3",
-   "Kinetic energy at the spring~K=m*v^2/2\nStored energy: U = -integral of F from 0 to x_max~K=-integrate(F,x,0,x_max)@x_max", "x_max~m~m",
-   "$U=-integrate(F_spring(x),x,0,x_max)\nF_spring: restoring, so negative for x>0\nall kinetic energy stored at x_max (at rest)"},
-  {"", "m~bullet~m~~bullet mass;M~block~M~~block mass;v~speed~v~~bullet speed before;" PH_G,
-   "Stage 1, it sticks (momentum)~m*v=(m+M)*V@V\nStage 2, it swings up (energy)~(m+M)*V^2/2=(m+M)*g*h@h", "V~m/s~m;h~m~m", "$m*v=(m+M)*V\n$V^2/2=g*h\nstage 1 the hit: momentum (energy is lost)\nstage 2 the swing: energy"},
-  {"", "m~bullet~m~~bullet mass;M~block~M~~block mass;h~rise~h~~height it swings up, m;" PH_G,
-   "Stage 2 backward, the swing (energy)~(m+M)*V^2/2=(m+M)*g*h@V\nStage 1 backward, the hit (momentum)~m*v=(m+M)*V@v", "V~m/s~m;v~m/s~m", "$m*v=(m+M)*V\n$V^2/2=g*h\nstage 1 the hit: momentum; stage 2: energy"},
-  {"", PH_MV "L~barrel~L~~barrel length, m;h~height~h~~launch height above the floor, m;d~distance~d~~horizontal distance to landing, m;" PH_G,
-   "Stage 2 backward, the flight: fall time from h~t_f=sqrt(2*h/g)\nHorizontal speed is constant~v=d/t_f\nStage 1, the barrel: work = kinetic energy~F*L=m*v^2/2@F", "v~m/s~m;F~N~m",
-   "$t=sqrt(2*h/g)\n$v=d/t\n$F*L=m*v^2/2\nlaunched horizontally; F: average force"},
-  {"right|left", "k~spring~k~~spring constant, N/m;x~stretch~x~~compression, m;m_1~mass~m_1~~mass the spring launches;m_2~mass~m_2~~mass it then sticks to (at rest)",
-   "Stage 1, the spring: k x^2/2 = m_1 v_1^2/2~k*x^2/2=m_1*v_1^2/2@v_1\nStage 2, it sticks (momentum)~m_1*v_1=(m_1+m_2)*v@v", "v_1~m/s~m;v~m/s~m", "$k*x^2/2=m_1*v_1^2/2\n$m_1*v_1=(m_1+m_2)*v"},
-};
-enum { PH_N = sizeof(PH) / sizeof(PH[0]) };
+#ifdef HOSTGIAC
+#include "steps_ph_rows.inc" // (the rows as text: the host build checks the compressed table against them)
+#endif
+#include "steps_ph_z.inc" // (the rows compressed: tools/personal/phzip.sh)
+enum { PH_N = PHZ_N_MOM + PHZ_N_UCM };
+// a row decoded (phzip.py: Huffman codes, MSB first, of bytes and grammar rules; each string ends with a 0), the last
+// one asked for kept: phrow(k) for row k (1-based), its 5 strings in phbuf_
+static char phbuf_[PHZ_ROWMAX];
+static phprob phrow_;
+static int phrowk_;
+static unsigned phz12(const unsigned char * p,unsigned i){
+  const unsigned char * q=p+3*(i>>1);
+  return i&1?(q[1]>>4)|(q[2]<<4):q[0]|((q[1]&15)<<8);
+}
+static NOINL char * phzstr(const unsigned char * b,char * o){
+  unsigned bit=0;
+  for (;;){
+    unsigned code=0,first=0,index=0,s=0;
+    for (int len=1;len<=PHZ_MAXLEN;++len){
+      code|=(b[bit>>3]>>(7-(bit&7)))&1; ++bit;
+      const unsigned n=PHZ_CNT[len];
+      if (code-first<n){ s=phz12(PHZ_SYM,index+code-first); break; }
+      index+=n; first=(first+n)<<1; code<<=1;
+    }
+    unsigned short st[PHZ_DEPTH+2]; int sp=0; st[sp++]=(unsigned short)s;
+    while (sp){
+      const unsigned x=st[--sp];
+      if (x<256){ *o++=(char)x; if (!x) return o; }
+      else { st[sp++]=(unsigned short)phz12(PHZ_RULE,2*(x-256)+1); st[sp++]=(unsigned short)phz12(PHZ_RULE,2*(x-256)); }
+    }
+  }
+}
+static NOINL const phprob & phrow(int k){
+  if (k==phrowk_) return phrow_;
+  const bool m=k<=PHZ_N_MOM;
+  const unsigned short * r=(m?PHZ_ROW_MOM:PHZ_ROW_UCM)+5*(k-1-(m?0:PHZ_N_MOM));
+  const unsigned char * b=m?PHZ_BITS_MOM:PHZ_BITS_UCM;
+  const unsigned short * off=m?PHZ_OFF_MOM:PHZ_OFF_UCM;
+  const char * f[5]; char * o=phbuf_;
+  for (int i=0;i<5;++i){ f[i]=o; o=phzstr(b+off[r[i]],o); }
+  phrow_.ax=f[0]; phrow_.fl=f[1]; phrow_.pl=f[2]; phrow_.an=f[3]; phrow_.cd=f[4]; phrowk_=k;
+#ifdef HOSTGIAC
+  static bool checked;
+  if (!checked){ // (once: every row against its text; a stale steps_ph_z.inc stops here)
+    checked=true;
+    if ((int)(sizeof(PH_SRC)/sizeof(PH_SRC[0]))!=PH_N){ fprintf(stderr,"steps_ph_z.inc is stale (row count): run bash tools/personal/phzip.sh\n"); exit(3); }
+    for (int j=1;j<=PH_N;++j){
+      phrowk_=0; const phprob & d=phrow(j); const phprob & t=PH_SRC[j-1];
+      if (strcmp(d.ax,t.ax)||strcmp(d.fl,t.fl)||strcmp(d.pl,t.pl)||strcmp(d.an,t.an)||strcmp(d.cd,t.cd)){ fprintf(stderr,"steps_ph_z.inc is stale (row %d): run bash tools/personal/phzip.sh\n",j); exit(3); }
+    }
+    phrowk_=0; return phrow(k);
+  }
+#endif
+  return phrow_;
+}
 const char * steps_ph_part(int k,int part){ // (focus_menu.cc) row k's string: 0 axis, 1 fields, 4 its card
   if (k<1 || k>PH_N) return 0;
-  const phprob & p=PH[k-1];
+  const phprob & p=phrow(k);
   return part==0?p.ax:part==1?p.fl:part==2?p.pl:part==3?p.an:p.cd;
 }
 int steps_ph_count(){ return PH_N; }
@@ -165,6 +98,7 @@ static NOINL void PT(const std::string & title,const gen & m){ S(R_PHT,m,string2
 static NOINL void PC(const gen & m){ S(R_PHC,m); }
 static NOINL void PN(const std::string & t){ S(R_PHN,0,string2gen(t,false)); }
 static NOINL void PL(const std::string & title,const gen & m){ if (title.empty()) PC(m); else PT(title,m); }
+static NOINL void PD(const std::string & spec){ S(R_PHD,0,string2gen(spec,false)); } // (a diagram: focus_steps.cc)
 
 // ---- reading the fields
 extern "C" bool khicas_implicit_mult(char * line,int maxlen); // (tiinput_glue.cc: the console's pre-pass)
@@ -257,6 +191,48 @@ static NOINL gen phpoints(const std::string & s){ // (0,0),(2,4),...: [[0,0],[2,
   }
   return r.size()<2?gen(undef):gen(r);
 }
+#ifdef FLOWCE_PH_UCM
+static NOINL std::string phlow(const std::string & s0){ std::string s; for (size_t i=0;i<s0.size();++i) if (s0[i]!=' ') s+=(char)tolower((unsigned char)s0[i]); return s; }
+static NOINL bool phends(const std::string & s,const char * e){ const size_t n=strlen(e); return s.size()>n && !s.compare(s.size()-n,n,e); }
+// a rate: its unit says what it is (2s a period, 2.5Hz, 33rpm, 4rad/s); in rev/s (Hz), with the line converting it.
+// u: what was typed (0 period, 1 Hz, 2 rpm, 3 rad/s), -1 if unread (no unit)
+static NOINL gen phrate(const std::string & s1,int & u){
+  static const char * const U[]={"rad/s","rpm","rev/min","hz","rev/s","/s","s"};
+  static const signed char K[]={3,2,2,1,1,1,0};
+  std::string s0=s1,s;
+  u=-1;
+  for (int pass=0;pass<2 && u<0;++pass){
+    if (pass){ // (the form's 2D editor: 4*pi*rad/s, (4*pi*rad)/(s): read without * and parentheses)
+      s0.clear();
+      for (size_t i=0;i<s1.size();++i) if (!strchr(" ()*",s1[i])) s0+=s1[i];
+    }
+    s=phlow(s0);
+    for (int i=0;i<7;++i) if (phends(s,U[i])){ u=K[i]; s=phcut(s,s.size()-strlen(U[i])); break; }
+  }
+  if (u<0) return undef;
+  std::string o; for (size_t i=0;i<s0.size() && o.size()<s.size();++i) if (s0[i]!=' ') o+=s0[i]; // (the number as typed: P stays P)
+  while (!o.empty() && (o[o.size()-1]=='*' || o[o.size()-1]=='(')) o=phcut(o,o.size()-1); // (4*pi*rad/s: 4*pi)
+  const gen n=phmath(o);
+  if (is_undef(n)) return undef;
+  return c3s(u==0?1/n:u==1?n:u==2?n/60:n/(2*cst_pi));
+}
+// a sense: ccw/counterclockwise/speeding/+ 1, cw/clockwise/slowing/- -1, constant/0 0; 2 if unread
+static NOINL int phsense(const std::string & s0){
+  const std::string s=phlow(s0);
+  if (s=="ccw" || s=="counterclockwise" || s=="speeding" || s=="faster" || s=="+" || s=="1" || s=="+1" || s=="up" || s=="out" || s=="outward") return 1;
+  if (s=="cw" || s=="clockwise" || s=="slowing" || s=="slower" || s=="-" || s=="-1" || s=="down" || s=="in" || s=="inward") return -1;
+  if (s=="constant" || s=="const" || s=="uniform" || s=="0" || s=="same") return 0;
+  return 2;
+}
+static NOINL gen phlist(const std::string & s0){ // 0.3,0.3,0.4 (or in parentheses): a list of values
+  std::string s=phtrim(s0);
+  if (s.size()>1 && (s[0]=='(' || s[0]=='[') && (s[s.size()-1]==')' || s[s.size()-1]==']')) s=s.substr(1,s.size()-2);
+  const std::vector<std::string> p=phsplit(s);
+  vecteur r;
+  for (size_t i=0;i<p.size();++i){ const gen x=phmath(p[i]); if (is_undef(x)) return undef; r.push_back(x); }
+  return r.empty()?gen(undef):gen(r);
+}
+#endif
 
 // ---- values shown
 static NOINL bool phvec2(const gen & g){ return g.type==_VECT && g._VECTptr->size()==2 && g._VECTptr->front().type!=_VECT; }
@@ -351,6 +327,9 @@ static NOINL bool phsolve(const std::string & title,const gen & L,const gen & R,
   gen v=ok[0];
   if (ok.size()>1){
     EACH(it,ok) if (phsign(*it)>0){ v=*it; break; }
+#ifdef FLOWCE_PH_UCM
+    if (phsign(v)<=0) EACH(it,ok) if (c3p(*it)[0]!='-'){ v=*it; break; } // (symbolic: the root not written with a minus)
+#endif
     PN("Two roots: the positive one is the physical one.");
   }
   PC(txt(c3p(n)+"="+phshow(v)));
@@ -404,39 +383,193 @@ static NOINL bool phext(){
   phset(txt(ax?"p_x":"p_y"),keep);
   return true;
 }
+#ifdef FLOWCE_PH_UCM
+// <e|if positive|if negative|if zero: the note for e's sign (none for a symbolic e: no sign to tell)
+static NOINL bool phsignnote(const std::string & s){
+  std::vector<std::string> t; size_t a=0;
+  for (size_t i=0;i<=s.size();++i) if (i==s.size() || s[i]=='|'){ t.push_back(s.substr(a,i-a)); a=i+1; }
+  const gen e=phval(gen(t[0],CTX));
+  if (!c3real(e)) return true;
+  const double d=c3dbl(e);
+  const size_t k=d>1e-12?1:d<-1e-12?2:3;
+  if (k<t.size() && !t[k].empty()) PN(t[k]);
+  return true;
+}
+static NOINL double phd(const char * n){ const int j=phat(txt(n)); return j<0?0:c3dbl((*phV_)[j]); }
+static NOINL gen phnum(double d,int sig=4){ return gen(c3g6(d,sig),CTX); }
+// &fit: the lists x and y (at least 3 points): the least-squares line y = s x + b, the line through the origin
+// y = s_0 x, and a small graph of the points and the line. title: what the axes are
+static NOINL bool phfit(const std::string & title){
+  const int jx=phat(txt("x")),jy=phat(txt("y"));
+  if (jx<0 || jy<0) return false;
+  const gen GX=ev((*phV_)[jx]),GY=ev((*phV_)[jy]);
+  if (GX.type!=_VECT || GY.type!=_VECT || GX._VECTptr->size()!=GY._VECTptr->size()) return c3fail("as many x values as y values",-1),false;
+  const int n=(int)GX._VECTptr->size();
+  if (n<3) return c3fail("at least 3 data points for a line",-1),false;
+  double sx=0,sy=0,sxx=0,sxy=0,xm=0,ym=0;
+  for (int i=0;i<n;++i){
+    const double x=c3dbl((*GX._VECTptr)[i]),y=c3dbl((*GY._VECTptr)[i]);
+    sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; if (x>xm) xm=x; if (fabs(y)>ym) ym=fabs(y);
+  }
+  const double D=n*sxx-sx*sx;
+  if (D==0 || sxx==0) return c3fail("the x values must not all be the same",-1),false;
+  const double s=(n*sxy-sx*sy)/D,b=(sy-s*sx)/n,s0=sxy/sxx;
+  PT(title,txt("y=s*x+b"));
+  PC(txt("s="+c3g6(s,4)+",b="+c3g6(b,4)));
+  PT("Through the origin (the model has no intercept)",txt("s_0=sum(x*y)/sum(x^2)="+c3g6(s0,4)));
+  char d[600]; int k=snprintf(d,sizeof d,"h56;l12,50,144,50;l12,50,12,2;t140,55,x;t2,6,y");
+  const double X1=xm>0?xm*1.1:1,Y1=ym>0?ym*1.15:1;
+  for (int i=0;i<n && k<540;++i){
+    const double x=c3dbl((*GX._VECTptr)[i]),y=c3dbl((*GY._VECTptr)[i]);
+    k+=snprintf(d+k,sizeof d-k,";d%d,%d",12+(int)(130*x/X1),50-(int)(46*y/Y1));
+  }
+  const double ye=s*X1+b;
+  snprintf(d+k,sizeof d-k,";k12,%d,142,%d",50-(int)(46*b/Y1),50-(int)(46*ye/Y1));
+  PD(d);
+  phset(txt("s"),phnum(s)); phset(txt("b"),phnum(b)); phset(txt("s_0"),phnum(s0));
+  return true;
+}
+// &trials: the lists r, M (hanging mass), F (tension), v and g: which trials hold r fixed, which tension is off
+// from M g (the hanging mass at rest: F_T = M g), m_1 = F_T r / v^2 for each; the trials to graph
+static NOINL bool phtrials(){
+  const int jr=phat(txt("r")),jm=phat(txt("M")),jf=phat(txt("F")),jv=phat(txt("v"));
+  if (jr<0 || jm<0 || jf<0 || jv<0) return false;
+  const vecteur & r=*ev((*phV_)[jr])._VECTptr,& M=*ev((*phV_)[jm])._VECTptr,& F=*ev((*phV_)[jf])._VECTptr,& v=*ev((*phV_)[jv])._VECTptr;
+  const size_t n=r.size();
+  if (M.size()!=n || F.size()!=n || v.size()!=n || n>12) return c3fail("each list: one value per trial (at most 12)",-1),false;
+  const double g=phd("g");
+  // the radius most trials share: r held fixed (the control)
+  double rb=0; int cb=0;
+  for (size_t i=0;i<n;++i){ int c=0; for (size_t j=0;j<n;++j) c+=fabs(c3dbl(r[j])-c3dbl(r[i]))<1e-9; if (c>cb){ cb=c; rb=c3dbl(r[i]); } }
+  PT("Control: hold r fixed. Most trials use",txt("r="+c3g6(rb,4)));
+  PT("At rest, the hanging mass: F_T = M g (check each trial)",txt("F_T=M*g"));
+  std::string pick,bad;
+  int np=0;
+  for (size_t i=0;i<n;++i){
+    const double ri=c3dbl(r[i]),W=c3dbl(M[i])*g,Fi=c3dbl(F[i]),vi=c3dbl(v[i]),off=W?(Fi-W)/W*100:0;
+    const bool same=fabs(ri-rb)<1e-9,ok=fabs(off)<=10;
+    char b[160];
+    snprintf(b,sizeof b,"Trial %d: r = %s, M g = %s N, F_T = %s N (%s%s%%), m_1 = F_T r/v^2 = %s kg%s",(int)i+1,c3g6(ri,3).c_str(),c3g6(W,3).c_str(),c3g6(Fi,3).c_str(),off>=0?"+":"",c3g6(off,2).c_str(),c3g6(vi?Fi*ri/(vi*vi):0,3).c_str(),
+      !same?": other r, leave out":!ok?": OUTLIER, leave out":"");
+    PN(b);
+    if (same && ok && np<5){ if (np) pick+=","; pick+=c3g6(i+1); ++np; }
+    if (same && !ok){ if (!bad.empty()) bad+=","; bad+=c3g6(i+1); }
+  }
+  PN("Graph the trials kept (same r): F_T against v^2 is a line through the origin, slope m_1/r. An outlier: its F_T is far from M g while the others match within a few percent, and its m_1 = F_T r/v^2 disagrees too. Repeat that trial rather than use it.");
+  if (!bad.empty()) PN("Outlier(s) at the fixed r: trial "+bad+".");
+  phset(txt("trials"),txt(pick));
+  return true;
+}
+// a direction in words: angle in degrees from +x, counterclockwise
+static NOINL std::string phwords(double a){
+  while (a<0) a+=360; while (a>=360) a-=360;
+  static const char * const W[]={"right","up and right","up","up and left","left","down and left","down","down and right"};
+  const int k=int((a+22.5)/45)%8;
+  std::string s=W[k];
+  if (fabs(a-45*int((a+22.5)/45))>0.5) s+=" (at "+phdeg(a)+" deg from +x)";
+  return s;
+}
+// &dir: phi (where it is, radians from +x, counterclockwise), d (1 ccw, -1 cw), s (1 speeding, 0, -1 slowing):
+// the circle, v along the tangent, a_r to the center, a_t along or against v; in words too
+static NOINL bool phdirpic(){
+  const int jp=phat(txt("phi")),jd=phat(txt("d"));
+  if (jp<0 || jd<0) return false;
+  const double p=c3dbl((*phV_)[jp]),d=phd("d"),sp=phd("s"),c=cos(p),sn=sin(p),pd=p*57.29577951308232;
+  const int ox=73+(int)(20*c),oy=27-(int)(20*sn);
+  const double tx=-sn*d,ty=c*d; // (v's direction, y up)
+  char b[360];
+  const int a0=(int)pd+(d>0?150:210),a1=(int)pd+(d>0?210:150);
+  int k=snprintf(b,sizeof b,"h56;o73,27,20;p73,27;r73,27,25,%d,%d;d%d,%d;v%d,%d,%d,%d,v;a%d,%d,%d,%d,a_r",a0,a1,ox,oy,ox,oy,ox+(int)(15*tx),oy-(int)(15*ty),ox,oy,ox-(int)(11*c),oy+(int)(11*sn));
+  if (sp) snprintf(b+k,sizeof b-k,";a%d,%d,%d,%d,a_t",ox,oy,ox+(int)(10*sp*tx),oy-(int)(10*sp*ty));
+  PD(b);
+  const double va=atan2(ty,tx)*57.29577951308232;
+  PN(std::string("Moving ")+(d>0?"counterclockwise":"clockwise")+": v is along the tangent, pointing "+phwords(va)+".");
+  PN("a_r (centripetal) points to the center: "+phwords(pd+180)+". It is there whenever the path curves, even at constant speed.");
+  if (sp) PN(std::string("Speed ")+(sp>0?"increasing: a_t points along v ("+phwords(va)+")":"decreasing: a_t points against v ("+phwords(va+180)+")")+". The total acceleration a = a_r + a_t points inside the circle but not at the center.");
+  else PN("Constant speed: no tangential acceleration (a_t = 0): the net force points exactly at the center.");
+  PN("Released here (string cut, contact lost): it leaves along v, "+phwords(va)+", then moves as a projectile under gravity alone.");
+  return true;
+}
+#endif
 
 // ---- a problem: its fields read, its plan run, its answers
+// (circular motion's rows: a numeric angle in decimals, as exact sines and tangents of 30 deg nest past the stack)
+#if defined FLOWCE_PH_UCM && defined FLOWCE_PH_MOM
+#define PHUCM_(k) ((k)>56)
+#elif defined FLOWCE_PH_UCM
+#define PHUCM_(k) true
+#else
+#define PHUCM_(k) false
+#endif
 static gen * phcin_,* phcout_; // (the call the form last checked, its answer: the console's run of it takes them)
 static const char * phcmsg_;
 static bool phchecking_;
 static NOINL gen phrun(int k,const vecteur & a){
   c3m_=0; c3bad_=-1; c3dec_=false; phdecimal_=false;
-  const phprob & P=PH[k-1];
+  const phprob & P=phrow(k);
   vecteur N,V; phN_=&N; phV_=&V;
   // the axis, the fields
   if (!strcmp(P.ax,"up|down")) PN("Axis: up is +, down is -.");
   else if (!strcmp(P.ax,"right|left")) PN("Axis: right (or the first object's direction) is +.");
   else if (!strcmp(P.ax,"2d")) PN("Axes: x east (+), y north (+).");
   std::vector<std::string> fl;
-  { const char * f=P.fl; for (;;){ const char * e=strchr(f,';'); fl.push_back(e?std::string(f,e):std::string(f)); if (!e) break; f=e+1; } }
+  if (*P.fl){ const char * f=P.fl; for (;;){ const char * e=strchr(f,';'); fl.push_back(e?std::string(f,e):std::string(f)); if (!e) break; f=e+1; } } // (none: a page to read)
   for (size_t i=0;i<fl.size();++i){
     const std::string & d=fl[i];
     const size_t t1=d.find('~'),t2=d.find('~',t1+1),t3=d.find('~',t2+1),t4=d.find('~',t3+1);
     std::string name=d.substr(0,t1),def=d.substr(t3+1,t4-t3-1);
+#ifdef FLOWCE_PH_UCM
+    const char ty=name[0] && strchr("^#@$*%[",name[0])?name[0]:0;
+#else
     const char ty=strchr("^#@$",name[0])?name[0]:0;
+#endif
     if (ty) name=phfrom(name,1);
     std::string s=i+1<a.size() && a[i+1].type==_STRNG?phtrim(*a[i+1]._STRNGptr):std::string();
     if (s.empty()) s=def;
+#ifdef FLOWCE_PH_UCM
+    if (s=="?") continue; // (optional, left empty: a ? line works it out)
+#endif
     if (s.empty()) return c3fail("fill this in first",i);
-    gen v=ty=='^'?phvec(s):ty=='#'?phpoints(s):phmath(s);
+    gen v;
+    int u=0; (void)u;
+#ifdef FLOWCE_PH_UCM
+    if (ty=='*'){
+      v=phrate(s,u);
+      if (is_undef(v)) return c3fail(u<0?"add its unit: 2s (period), 2.5Hz, 33rpm or 4rad/s":"can't read this rate",i);
+      static const char * const RU[]={"Period given: f = 1/P (rev/s, Hz)","Frequency given (rev/s, Hz)","rpm given: f = rpm/60 (rev/s, Hz)","Angular speed given: f = omega/(2 pi)"};
+      const gen n=u==0?c3s(1/v):u==1?v:u==2?c3s(v*60):c3s(v*2*cst_pi);
+      PT(RU[u],txt(u==0?c3fs("%s=1/%w=%d",name.c_str(),&n,&v):u==1?c3fs("%s=%d",name.c_str(),&v):u==2?c3fs("%s=%w/60=%d",name.c_str(),&n,&v):c3fs("%s=%w/(2*pi)=%d",name.c_str(),&n,&v)));
+    }
+    else if (ty=='%'){ const int k=phsense(s); if (k==2) return c3fail("type ccw or cw (speeding, constant, slowing)",i); v=k; }
+    else if (ty=='['){ v=phlist(s); if (is_undef(v)) return c3fail("a list: 0.3,0.3,0.4",i); }
+    else if (ty=='@'){ // (degrees; top bottom left right; radians with rad; a symbol stays one)
+      const std::string w=phlow(s);
+      const int at=w=="top"?90:w=="bottom"?270:w=="left"?180:w=="right"?0:-1;
+      const bool rad=phends(w,"rad");
+      v=at>=0?gen(at):phmath(rad?phcut(s,s.size()-3):s);
+      if (is_undef(v)) return c3fail("an angle in degrees: 30 (or top, bottom, pi/6rad)",i);
+      if (rad) u=1; else if (!c3real(v)) u=2;
+    }
+    else
+#endif
+    v=ty=='^'?phvec(s):ty=='#'?phpoints(s):phmath(s);
     if (is_undef(v)) return c3fail(ty=='^'?"a vector: (3,-4), 10,E, 20,S or 15,N30E":ty=='#'?"points: (0,0),(2,4),(4,0)":"can't read this value",i);
-    if (ty=='@'){ const gen r=c3s(v*cst_pi/180); PT("Degrees to radians",txt(c3fs("%s=%p*pi/180=%p",name.c_str(),&v,&r))); v=r; }
+#ifdef FLOWCE_PH_UCM
+    if (ty=='@' && u) PT(u==1?"An angle in radians":"An angle, kept as a symbol",txt(c3fs("%s=%p",name.c_str(),&v))); else
+#endif
+    if (ty=='@'){ const gen r=PHUCM_(k) && (is_integer(v)||v.type==_FRAC||v.type==_DOUBLE_)?gen(c3dbl(c3s(v*cst_pi/180))):c3s(v*cst_pi/180); PT("Degrees to radians",txt(c3fs("%s=%p*pi/180=%p",name.c_str(),&v,&r))); v=r; }
     if (ty=='#'){ // (the times in order)
       const vecteur & q=*v._VECTptr;
       for (size_t j=0;j+1<q.size();++j) if (phsign(c3s(q[j+1][0]-q[j][0]))<=0) return c3fail("the times must increase from point to point",i);
     }
     N.push_back(txt(name)); V.push_back(v);
   }
+#ifdef FLOWCE_PH_UCM
+  for (size_t j=0;j<V.size();++j) if (V[j].type!=_VECT){ // (a field written with the others' letters: 2m*g, their values put in)
+    const gen w=c3s(subst(V[j],gen(N),gen(V),false,CTX));
+    if (c3p(w)!=c3p(V[j]) && !is_undef(w)){ PT("With the other values",txt(c3p(N[j])+"="+c3p(V[j])+"="+c3p(w))); V[j]=w; }
+  }
+#endif
   c3dec_=phdecimal_;
   // the plan
   for (const char * l=P.pl;*l;){
@@ -444,8 +577,18 @@ static NOINL gen phrun(int k,const vecteur & a){
     const std::string line=e?std::string(l,e):std::string(l);
     l=e?e+1:l+strlen(l);
     if (line[0]=='!'){ PN(phfrom(line,1)); continue; }
+#ifdef FLOWCE_PH_UCM
+    if (line[0]=='%'){ PD(phfrom(line,1)); continue; }
+    if (line[0]=='<'){ if (!phsignnote(phfrom(line,1))) return c3m_?undef:c3fail("no answer for these values",-1); continue; }
+    if (line[0]=='?'){ // (computed only if not typed: else the value typed, said so)
+      const size_t t=line.find('~'),eq=line.find('=',t);
+      const std::string tn=line.substr(t+1,eq-t-1);
+      const int j=phat(txt(tn));
+      if (j>=0){ PT(line.substr(1,t-1)+": the value you entered",txt(tn+"="+phshow((*phV_)[j]))); continue; }
+    }
+#endif
     const size_t t=line.find('~');
-    const std::string title=line.substr(0,t);
+    const std::string title=line.substr(line[0]=='?',t-(line[0]=='?'));
     std::string ex=phfrom(line,t+1),shown;
     const size_t t2=ex.find('~');
     if (t2!=std::string::npos){ shown=ex.substr(0,t2); ex=phfrom(ex,t2+1); }
@@ -453,10 +596,20 @@ static NOINL gen phrun(int k,const vecteur & a){
     if (ex=="&graph") ok=phgraph();
     else if (ex=="&possible") ok=phpossible();
     else if (ex=="&extaxis") ok=phext();
+#ifdef FLOWCE_PH_UCM
+    else if (ex=="&fit") ok=phfit(title);
+    else if (ex=="&trials") ok=phtrials();
+    else if (ex=="&dir") ok=phdirpic();
+#endif
     else if (ex[0]=='='){ // shown with the values, nothing computed
       const gen q(phfrom(ex,1),CTX);
       PL(title,txt(phfrom(ex,1)));
-      if (is(q,at_equal)) PC(txt(c3p(phput(arg(q,0)))+"="+c3p(phput(arg(q,1)))));
+#ifdef FLOWCE_PH_UCM
+      if (is(q,at_equal) && c3p(phput(q))!=c3p(q))
+#else
+      if (is(q,at_equal))
+#endif
+        PC(txt(c3p(phput(arg(q,0)))+"="+c3p(phput(arg(q,1)))));
     }
     else {
       const size_t at=ex.rfind('@');
@@ -503,6 +656,15 @@ static NOINL gen phrun(int k,const vecteur & a){
       head+=c3fs("%s = %d",n.c_str(),&m)+(u.empty()?"":" "+u)+(num?", "+cps:"");
       a=c3fs("abs(%s)=%d",n.c_str(),&m)+(u.empty() || !num?"":"*("+u+")")+(num && !ang.empty()?",theta="+ang+"^o":"");
     }
+#ifdef FLOWCE_PH_UCM
+    else if (kind=='d'){ // (an angle: radians in the plan, degrees in the answer)
+      const gen dg=c3s(v*180/cst_pi);
+      PT("In degrees: times 180/pi",txt(c3fs("%s=%w*180/pi=%d",n.c_str(),&v,&dg)));
+      std::string ds=num?c3g6(c3dbl(dg),4):c3p(dg);
+      head+=n+" = "+ds+" deg"; // (the fonts have no degree sign)
+      a=n+"="+ds+"^o";
+    }
+#endif
     else {
       head+=n+" = "+phshow(v)+(u.empty() || !num?"":" "+u);
       if (kind=='s' && bar){
@@ -582,8 +744,8 @@ static NOINL gen ph_problem(const gen & input){
   vecteur a;
   const int k=phcall(input,a);
   if (!k) return 0;
-  { const char * c=PH[k-1].cd; if (*c=='$'){ const char * e=strchr(c,'\n'); return txt(e?std::string(c+1,e):std::string(c+1)); } }
-  for (const char * l=PH[k-1].pl;*l;){
+  { const char * c=phrow(k).cd; if (*c=='$'){ const char * e=strchr(c,'\n'); return txt(e?std::string(c+1,e):std::string(c+1)); } }
+  for (const char * l=phrow(k).pl;*l;){
     const char * e=strchr(l,'\n');
     std::string line=e?std::string(l,e):std::string(l);
     l=e?e+1:l+strlen(l);
@@ -594,8 +756,12 @@ static NOINL gen ph_problem(const gen & input){
     const size_t at=line.rfind('@'); if (at!=std::string::npos) line=phcut(line,at);
     return txt(line);
   }
-  const char * c=PH[k-1].cd;
+  const char * c=phrow(k).cd;
   if (*c=='$'){ const char * e=strchr(c,'\n'); return txt(e?std::string(c+1,e):std::string(c+1)); }
   return 0;
 }
+#ifdef FLOWCE_PH_MOM
 #include "steps_ph_concepts.inc" // (the concept cards)
+#else
+const char * steps_ph_concept(int){ return 0; }
+#endif

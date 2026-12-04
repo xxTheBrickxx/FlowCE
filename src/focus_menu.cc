@@ -130,11 +130,29 @@ static const c3pre C3PRE[] = {
 #ifdef FLOWCE_PHYS
 // the Physics edition (AP Physics C: Mechanics; more > Physics, open at launch): the guide's lists in a tree (C3N,
 // node 0 the Physics list), as the Calc 3 unit's. A row: a problem's form (>= 0: steps_ph.inc's PH[] row, 0-based,
-// AF_C3 + it), a list (-1 - its node), a concept card (<= -100: PHC[-100 - it]); a row with a template (the math
-// tools) inserts it on the edit line; one with an action (Graph) does it. Each problem: pick the family (how it
-// looks on paper), the situation, then what to find: the form asks only for what that needs
+// AF_C3 + it; a row with no fields is a page: its steps open at once), a list (-1 - its node), a concept card
+// (<= -100: PHC[-100 - it]); a row with a template (the math tools) inserts it on the edit line; one with an action
+// (Graph) does it. Each problem: pick the family (how it looks on paper), the situation, then what to find: the form
+// asks only for what that needs. The units (makefile PHMOM, PHUCM): collisions, nodes 1-12 and PH rows 0-55; then
+// the math tools (node PT_); circular motion, nodes from PU_ and its rows from PR_ (steps_ph_ucm.inc's order)
+#ifdef FLOWCE_PH_MOM
+enum { PT_ = 13, PR_ = 56 };
+#else
+enum { PT_ = 1, PR_ = 0 };
+#endif
+enum { PU_ = PT_ + 1 };
+#define UL(k) (-1 - (PU_ + (k))) // (a circular-motion list)
+#define UR(k) (PR_ + (k))        // (a circular-motion row)
 #define R_(pv, label) {0, 0, pv, label, 0, 0}
-static const fm_item c3n0[] = { R_("p", "Collisions and momentum..."), R_("f'", "Physics Math Tools...") };
+static const fm_item c3n0[] = {
+#ifdef FLOWCE_PH_MOM
+  R_("p", "Collisions and momentum..."),
+#endif
+#ifdef FLOWCE_PH_UCM
+  R_("v^2/R", "Uniform circular motion..."),
+#endif
+  R_("f'", "Physics Math Tools...") };
+#ifdef FLOWCE_PH_MOM
 static const fm_item c3n1[] = { R_("v'", "It bounces or hits a surface..."), R_("F(t)", "I have a force graph or F(t)..."),
   R_("v", "They stick together..."), R_("v'", "They bounce apart (in a line)..."), R_("x,y", "They collide at an angle..."),
   R_("0", "Explodes, recoils, pushes apart..."), R_("1,2", "It happens in stages..."), R_("?", "Which is bigger? Concepts...") };
@@ -169,21 +187,105 @@ static const fm_item c3n12[] = { R_("F", "Which feels more force?"), R_("J", "Bo
   R_("|v|", "Speed vs velocity, dp"), R_("dt", "Longer time, smaller force"), R_("+", "Which vector diagram works?"),
   R_("p_x", "Outside impulse on one axis"), R_("v_cm", "Explosion: why v_cm stays"), R_("v'", "Equal, heavy, light masses"),
   R_("v", "Max compression: shared v"), R_("p", "When is p conserved?") };
+#endif
+#ifdef FLOWCE_PH_UCM // (unit 2: uniform circular motion; rows: steps_ph_ucm.inc, u0..)
+static const fm_item u0[] = { R_("?", "Solve by situation..."), R_("FRQ", "FRQ Coach (packet order)..."), R_("v^2/R", "Formulas & diagrams...") };
+static const fm_item u1[] = { R_("v", "Speed, period, rpm, a_r..."), R_("f_s", "Flat turns and turntables..."),
+  R_("theta", "Banked curves..."), R_("F_N", "Hills, dips, loops, strings..."), R_("F_T", "Horizontal circles, cones..."),
+  R_("v", "Released from a circle..."), R_("h", "Rotating bowl...") };
+static const fm_item u2[] = { R_("P", "Convert P, f, rpm, omega, v"), R_("R", "Radius from v and P (or f)"),
+  R_("t", "n revolutions: time, distance"), R_("a_r", "a_r and net force (m, v, R)"), R_("a_r", "a_r from P, f or rpm"),
+  R_("v", "Speed from the net force"), R_("F'/F", "Ratio: change m, v or R"), R_("a'/a", "Ratio: same omega, change R"),
+  R_("v'/v", "Ratio: speed, same force"), R_("v", "Directions: v, a_r, a_t"), R_("a_t", "Calculus: phi(t) to a_t, a_r"),
+  R_("?", "Track snapshot, straight parts") };
+static const fm_item u3[] = { R_("v", "Max speed, no slipping"), R_("mu", "Least mu_s for a speed"),
+  R_("R", "Least radius for a speed"), R_("f", "Turntable: slip rate at R"), R_("R", "Turntable: farthest spot"),
+  R_("f_s", "Friction now: does it slip?"), R_("?", "Closer to the axis: faster?") };
+static const fm_item u4[] = { R_("v", "Design speed (no friction)"), R_("theta", "Bank angle for a speed"),
+  R_("R", "Radius for speed and bank"), R_("v", "With friction: speed range"), R_("f", "Friction needed, its direction"),
+  R_("g", "Earth vs Moon, same v and R") };
+static const fm_item u5[] = { R_("F_N", "Hill crest: normal force"), R_("v", "Hill crest: leaves the road"),
+  R_("F_N", "Dip bottom: normal force"), R_("v", "Dip bottom: speed from F_N"), R_("F_N", "Loop top: normal force"),
+  R_("F_T", "String, top: tension"), R_("F_T", "String, bottom: tension"), R_("v", "String, bottom: speed"),
+  R_("F_T", "Any angle: speed, tension"), R_("v", "Loop: launch speed needed") };
+static const fm_item u6[] = { R_("v", "Conical: speed, R, period"), R_("theta", "Conical: angle from the rate"),
+  R_("F_T", "Conical: tension"), R_("R", "Overhead ball: radius"), R_("v", "Rod off-center on a table"),
+  R_("M", "Hanging mass through a hole"), R_("g", "Tube: g from the period") };
+static const fm_item u7[] = { R_("v", "Which way it leaves (diagram)"), R_("x", "Released horizontally"),
+  R_("h", "Released straight up"), R_("x", "Released anywhere on a circle") };
+static const fm_item u8[] = { R_("theta", "Bowl: angle, height, radius"), R_("f", "Bowl: rate for an angle") };
+static const fm_item u9[] = { R_("g", "FRQ 1 Tube: measure g..."), R_("R", "FRQ 2 Ball overhead, cut..."),
+  R_("F_T", "FRQ 3 Vertical circle..."), R_("mu", "FRQ 4 Penny on a turntable..."), R_("v", "FRQ 5 Rod off-center..."),
+  R_("theta", "FRQ 6 Block in a bowl...") };
+static const fm_item u10[] = { R_("?", "(a) Equipment, procedure"), R_("g", "(b) Derive g"), R_("1-8", "(c) Pick 5 trials (table)"),
+  R_("F_T", "(d) m_2 moves up: F_T?"), R_("?", "(e) String horizontal?") };
+static const fm_item u11[] = { R_("F", "(a) Forces on the ball"), R_("R", "(b) Derive the radius R"),
+  R_("t", "(c) Fall time after break"), R_("x", "(d) Double v: twice as far?") };
+static const fm_item u12[] = { R_("v", "(a) Speed at the bottom"), R_("F_T", "(b) Rank tensions A, B, C"),
+  R_("F_T", "(b) Check with numbers"), R_("v", "(c)(i) Released at B"), R_("h", "(c)(ii) Maximum height") };
+static const fm_item u13[] = { R_("?", "(a) Design the experiment"), R_("mu", "(b) Derive mu_s"), R_("s", "(c) The graph: slope, f_max"),
+  R_("s", "(c) Graph my data (r, P)"), R_("mu", "(c) From a fitted slope"), R_("?", "(d) Closer to the axis") };
+static const fm_item u14[] = { R_("F", "(a) Forces, net force, a"), R_("v", "(b) Derive v"), R_("v", "(c) Calculate v"),
+  R_("P", "(d) Period"), R_("theta", "(e) Rod moved inward") };
+static const fm_item u15[] = { R_("F", "(a) Forces and acceleration"), R_("theta", "(b) Derive theta"), R_("h", "(c)(d) theta and height h") };
+static const fm_item u16[] = { R_("v", "v, omega, P, f, rpm"), R_("F", "Net inward force"), R_("f_s", "Flat turn: friction"),
+  R_("theta", "Banked curve"), R_("F_N", "Hill crest and dip"), R_("F_T", "Loop and string: top, bottom"),
+  R_("theta", "Conical pendulum"), R_("R", "Rod off-center"), R_("h", "Rotating bowl"), R_("v", "Release: tangent, projectile"),
+  R_("a_t", "Calculus: omega, alpha, a_t"), R_("?", "Method for any circle problem") };
+#endif
 #undef R_
-static const fm_item c3n13[] = { // the Physics Math Tools: FlowCE's own (templates for the edit line, the graph)
+static const fm_item c3nT[] = { // the Physics Math Tools: FlowCE's own (templates for the edit line, the graph)
   {"solve(,x)", 3, 0, "Solve an equation for x", 0, 0}, {"solve(=,)", 3, 0, "Rearrange: solve for a letter", 0, 0},
   {"solve([,],[x,y])", 9, 0, "Solve two equations", 0, 0}, {"diff(,t)", 3, 0, "Derivative d/dt", 0, 0},
   {"integrate(,t,,)", 5, 0, "Definite integral dt", 0, 0}, {"integrate(,x)", 3, 0, "Antiderivative", 0, 0},
-  {0, 0, "v", "Vector: components, size, angle", 0, 0}, {"sqrt(()^2+()^2)", 9, 0, "Size from components", 0, 0},
+#ifdef FLOWCE_PH_MOM
+  {0, 0, "v", "Vector: components, size, angle", 0, 0}, // (the collisions unit's vector row)
+#endif
+  {"sqrt(()^2+()^2)", 9, 0, "Size from components", 0, 0},
   {"*pi/180", 0, 0, "Degrees to radians", 0, 0}, {"sin(*pi/180)", 8, 0, "sin of degrees (cos: edit)", 0, 0},
   {"atan()*180/pi", 8, 0, "Inverse tan, in degrees", 0, 0}, {"evalf()", 1, 0, "Decimal value", 0, 0},
   {"*10^()", 1, 0, "Scientific notation", 0, 0}, {0, 0, "y=", "Graph the line (y in x)", 0, FA_GRAPH} };
-static const signed char C3T[14][14] = { {-2, -14}, {-3, -7, -8, -9, -10, -11, -12, -13}, {-4, -5, -6, 8},
+// the rows: see above. C3T[node][row]
+#define C3W 14
+static const short C3T[][C3W] = {
+  {
+#ifdef FLOWCE_PH_MOM
+    -2,
+#endif
+#ifdef FLOWCE_PH_UCM
+    UL(0),
+#endif
+    -1 - PT_},
+#ifdef FLOWCE_PH_MOM
+  {-3, -7, -8, -9, -10, -11, -12, -13}, {-4, -5, -6, 8},
   {0, 1, 2, 3, 4, 5, 6, 7}, {13, 14, 15, 16, 17}, {9, 10, 11, 12}, {18, 19, 20, 21, 22, 23, 24, 25, 26, 27},
   {28, 29, 30, 31, 32, 28}, {33, 34, 35, -100, -107}, {36, 37, 38, 39, 40}, {41, 42, 43, 44, 45, 46, 47, 48, 41},
   {49, 50, 51, 52, 53, 54, 55}, {-100, -101, -102, -103, -104, -105, -106, -107, -108, -109},
-  {0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0} };
-#define C3NN 14
+  {0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0},
+#else
+  {0},
+#endif
+#ifdef FLOWCE_PH_UCM
+  {UL(1), UL(9), UL(16)},
+  {UL(2), UL(3), UL(4), UL(5), UL(6), UL(7), UL(8)},
+  {UR(0), UR(1), UR(2), UR(3), UR(4), UR(5), UR(6), UR(7), UR(8), UR(9), UR(10), UR(11)},
+  {UR(12), UR(13), UR(14), UR(15), UR(16), UR(17), UR(18)},
+  {UR(19), UR(20), UR(21), UR(22), UR(23), UR(24)},
+  {UR(25), UR(26), UR(27), UR(28), UR(29), UR(30), UR(31), UR(32), UR(33), UR(34)},
+  {UR(35), UR(36), UR(37), UR(38), UR(39), UR(40), UR(41)},
+  {UR(9), UR(42), UR(43), UR(44)},
+  {UR(45), UR(46)},
+  {UL(10), UL(11), UL(12), UL(13), UL(14), UL(15)},
+  {UR(59), UR(60), UR(61), UR(62), UR(63)},
+  {UR(64), UR(65), UR(66), UR(67)},
+  {UR(68), UR(69), UR(33), UR(70), UR(71)},
+  {UR(72), UR(73), UR(74), UR(75), UR(76), UR(18)},
+  {UR(77), UR(78), UR(79), UR(80), UR(81)},
+  {UR(82), UR(83), UR(84)},
+  {UR(47), UR(48), UR(49), UR(50), UR(51), UR(52), UR(53), UR(54), UR(55), UR(56), UR(57), UR(58)},
+#endif
+};
+#define C3NN ((int)(sizeof(C3T) / sizeof(C3T[0])))
 #endif
 #ifndef C3NN
 #define C3NN 0
@@ -285,9 +387,19 @@ static const fm_menu C3N[12] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {
   {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11} }; // (lists: each row its form or a list)
 #endif
 #ifdef FLOWCE_PHYS
-static const fm_menu C3N[C3NN] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {0, 1, N(c3n2), c3n2}, {0, 1, N(c3n3), c3n3},
-  {0, 1, N(c3n4), c3n4}, {0, 1, N(c3n5), c3n5}, {0, 1, N(c3n6), c3n6}, {0, 1, N(c3n7), c3n7}, {0, 1, N(c3n8), c3n8},
-  {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11}, {0, 1, N(c3n12), c3n12}, {0, 1, N(c3n13), c3n13} };
+#define L_(a) {0, 1, N(a), a}
+static const fm_menu C3N[] = { L_(c3n0),
+#ifdef FLOWCE_PH_MOM
+  L_(c3n1), L_(c3n2), L_(c3n3), L_(c3n4), L_(c3n5), L_(c3n6), L_(c3n7), L_(c3n8), L_(c3n9), L_(c3n10), L_(c3n11), L_(c3n12),
+#endif
+  L_(c3nT),
+#ifdef FLOWCE_PH_UCM
+  L_(u0), L_(u1), L_(u2), L_(u3), L_(u4), L_(u5), L_(u6), L_(u7), L_(u8), L_(u9), L_(u10), L_(u11), L_(u12), L_(u13), L_(u14),
+  L_(u15), L_(u16),
+#endif
+};
+#undef L_
+static_assert(sizeof(C3N) / sizeof(C3N[0]) == sizeof(C3T) / sizeof(C3T[0]), "C3N and C3T: one row per list");
 #endif
 #define CALC_MENU {2, 3, N(m_calc), m_calc, 1}
 #else
@@ -1601,7 +1713,12 @@ int focus_guide_start; // (console.cc: set at launch, the popover opens on the P
 #endif
 enum { AF_F, AF_G, AF_A, AF_B, AF_X, AF_W = 64, AF_TOP = 28, AF_RH = 28, AF_BOT = 22 };
 static char af_val[5][AF_W];     // the curve, the other curve, the bounds, the axis
-static signed char af_last = -1; // the application the axis was typed for (each has its own)
+#ifdef FLOWCE_PHYS
+typedef short af_idx; // (Physics: a form per problem row, past 127)
+#else
+typedef signed char af_idx;
+#endif
+static af_idx af_last = -1; // the application the axis was typed for (each has its own)
 static const char * af_err;      // why enter could not compute (the field to fill is selected)
 struct af_field { char role; const char * word, * var, * empty, * hint; }; // empty: an empty field's meaning (0: needed)
 // field c of an application: 1 2 its curves, a b its bounds (empty: where the curves meet), c f its
@@ -1724,7 +1841,7 @@ const char * steps_ph_part(int k, int part);
 af_field ph_fld_[5];
 static char ph_str[5][4][52], ph_spec[6], ph_name[5][16], ph_cur[5][16];
 static signed char ph_fnode; // (the list the problem was picked in: a value is kept within it)
-static signed char ph_row; // (the problem open: PH[] row, 1-based)
+static short ph_row; // (the problem open: PH[] row, 1-based)
 static void ph_fields(int row) {
   const char * f = steps_ph_part(row, 1);
   int n = 0;
@@ -1749,7 +1866,27 @@ static void ph_fields(int row) {
     ++n;
   }
   ph_spec[n] = 0;
-  ph_row = (signed char)row;
+  ph_row = (short)row;
+}
+// the values typed, by list and name (ph_cur: its list, its type, its name): a part of an FRQ (one list) takes what
+// another part had for the same quantity, wherever its field is; going back to edit one value and computing again
+enum { PHM = 32 };
+static char ph_mk[PHM][16], ph_mv[PHM][AF_W];
+static unsigned char ph_mn; // (the next slot when all are taken: the oldest goes)
+static void ph_mem_load() {
+  for (int i = 0; ph_spec[i]; ++i) {
+    af_val[i][0] = 0;
+    for (int j = 0; j < PHM; ++j) if (!strcmp(ph_mk[j], ph_cur[i])) { strcpy(af_val[i], ph_mv[j]); break; }
+    strcpy(ph_name[i], ph_cur[i]); // (the roles a Physics form used: emptied for the math forms)
+  }
+}
+static void ph_mem_save() {
+  for (int i = 0; ph_spec[i]; ++i) {
+    int j = 0;
+    while (j < PHM && strcmp(ph_mk[j], ph_cur[i])) ++j;
+    if (j == PHM) { j = ph_mn; ph_mn = (unsigned char)((ph_mn + 1) % PHM); strcpy(ph_mk[j], ph_cur[i]); }
+    strcpy(ph_mv[j], af_val[i]);
+  }
 }
 #endif
 #define AF_SP(k) ((k) >= AF_C3 ? (const char *)ph_spec : AF_SPEC[k])
@@ -1882,7 +2019,8 @@ static int af_edit(char * s, int * p, int key, const mi_metrics & m) {
 }
 
 static mi_layout AFL[5]; // the fields laid out
-static signed char AFV[5], af_k, af_sel; // (af_k, af_sel: the form shown, its field typed)
+static signed char AFV[5], af_sel;
+static af_idx af_k; // (af_k, af_sel: the form shown, its field typed)
 static void af_layout(const char * sp, int i, int caret) {
   const char * s = af_val[af_field_of(sp[i]).role];
   AFV[i] = (signed char)ui_math_fit(s, strlen(s), caret, 4, 2 * (pw - 122), AF_RH - 8, MI_F_CALLBOX, AFL[i]);
@@ -2052,14 +2190,12 @@ static char af_kind[5];      // (the field code each role was typed for: a field
 static signed char af_tab = 1; // (the tab whose card opened the form)
 static const char * app_form(int k, int oy) {
 #ifdef FLOWCE_PHYS
-  if (k >= AF_C3) for (int i = 0; ph_spec[i]; ++i) { // a field typed for another quantity: empty
-    if (strcmp(ph_name[i], ph_cur[i])) { af_val[i][0] = 0; strcpy(ph_name[i], ph_cur[i]); }
-  }
+  if (k >= AF_C3) ph_mem_load(); // (each field: the value typed for it last in this list, else empty)
   else for (const char * c = AF_SPEC[k]; *c; ++c) { const int r = af_field_of(*c).role; if (ph_name[r][0]) { af_val[r][0] = 0; ph_name[r][0] = 0; } }
   if (k < AF_C3)
 #endif
   if (k != af_last) af_val[AF_X][0] = 0;
-  af_last = (signed char)k;
+  af_last = (af_idx)k;
 #ifdef FLOWCE_CALC3
   for (const char * c = AF_SP(k); *c; ++c) { // a role typed for another meaning: empty (the function, a point: kept).
     const int r = af_field_of(*c).role;          // Between upstream's forms, as upstream (area, then the region's
@@ -2082,7 +2218,7 @@ static const char * app_form(int k, int oy) {
   const int n = strlen(sp);
   int caret[5];
   for (int i = 0; i < n; ++i) caret[i] = strlen(af_val[af_field_of(sp[i]).role]);
-  af_k = (signed char)k;
+  af_k = (af_idx)k;
   af_sel = 0;
   pw = 310; ph = AF_TOP + n * AF_RH + AF_BOT; px = 1; py = SBOT - ph;
   if (py > oy) focus_repaint(oy - 2, py); // (the applications' card was taller)
@@ -2336,12 +2472,26 @@ int focus_popover(int key, const char ** text, int * back) {
       ph_node = (signed char)(ss - 3);
       const char * ax = steps_ph_part(row, 0);
       snprintf(af_title_, sizeof af_title_, "%s%s", m.items[r].label, !strcmp(ax, "up|down") ? "  (+ up)" : !strcmp(ax, "right|left") ? "  (+ right)" : !strcmp(ax, "2d") ? "  (x E, y N)" : "");
+      if (!ph_spec[0]) { // a page (no fields: a diagram, a derivation, an explanation): its steps at once, then the list
+        char call[16];
+        snprintf(call, sizeof call, "phy(%d)", row);
+        close_card(0, 0);
+        focus_steps(call, 0);
+        focus_repaint(ST, SBOT);
+        continue;
+      }
     }
 #endif
     if ((sub == &M_APPS || ss == 2 || ss >= 3) && r >= 0) { // an application: its form in the card's place; closed, the
       drop_pl();                  // applications' card again
       af_tab = (signed char)id;
+#ifdef FLOWCE_PHYS
+      *text = app_form(ss >= 3 ? AF_C3 + C3T[ss - 3][r] : ss == 2 ? AF_VEC + r : r, py);
+      if (ss >= 3) ph_mem_save(); // (each value kept under its list and name, for the next form that asks for it)
+      if (*text) {
+#else
       if ((*text = app_form(ss >= 3 ? AF_C3 + C3T[ss - 3][r] : ss == 2 ? AF_VEC + r : r, py))) {
+#endif
         close_card(0, 1);
         return FA_RUN;
       }

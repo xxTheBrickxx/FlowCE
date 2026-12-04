@@ -18,6 +18,9 @@
 #include "ui_font.h"
 #include "ui_fontdata.h"
 #include "ui_math.h"
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+#include <math.h> // (the Physics diagrams: sqrtf, cosf)
+#endif
 extern "C" volatile unsigned char focus_phase; // focus.cc: timing probe (tools/emu/phases.py: 130 the steps, 131 their layout, 132 laid out)
 #include "steps.h"
 #include "answer.h"
@@ -334,6 +337,9 @@ static int steps_able(const char * s, const char * ans) {
 // on with it, the working of a step), each centered as a block.
 enum { Y0 = FOCUS_SB + 2, X = 14, XR = 306, W = XR - X, LVMIN = 6, LVWRAP = 5 };
 enum { K_HEAD, K_LINE, K_LABEL, K_TITLE, K_FORM, K_WORK, K_EQ, K_BOX, K_ANS, K_TEXT, K_MATH, K_TABLE, K_CHIP };
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+enum { K_DIAG = K_CHIP + 1 }; // (Physics: a diagram, its spec in s: draw_diag)
+#endif
 // (K_TEXT: a text of the analysis, num 0 gray (a label, " or "), 1 ink; K_MATH: its math beside a label;
 // K_TABLE: a synthetic division's table, steps_table's text; K_CHIP: the method, F4 the next one)
 struct item {
@@ -556,6 +562,80 @@ static int table_geom(const char * s, int lv, short * cw, short * ra, short * rh
   for (int j = 1; j < nc; ++j) w += cw[j] + (j > 1 ? TG : 0);
   return w;
 }
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+// (Physics) a diagram: commands separated by ';', each a letter, numbers separated by ',' (2 px units from the
+// item's top left), then an optional label. o/O circle (dashed/solid) cx,cy,r; e dashed ellipse cx,cy,rx,ry;
+// u arc cx,cy,r,a0,a1 (degrees, counterclockwise from +x); r the same with an arrowhead at a1 (a rotation);
+// l thin line, k dashed line, L thick line x1,y1,x2,y2; f force (ink), a acceleration or net force (red),
+// v velocity (green), c component (dashed, gray): arrows x1,y1,x2,y2,label; t/T text x,y,text (gray/ink);
+// d object dot x,y; p center mark x,y; b block x,y,w,h. h<n> first: the height (2 px units)
+static void dseg(int ax, int ay, int bx, int by, int th, const unsigned char * r, int dash) { // (pixels)
+  if (!dash) { ui_seg16(ax * 16, ay * 16, bx * 16, by * 16, th, r); return; }
+  const float dx = bx - ax, dy = by - ay, L = sqrtf(dx * dx + dy * dy);
+  for (float t = 0; t < L; t += 7) {
+    const float e = t + 4 < L ? t + 4 : L;
+    ui_seg16((int)((ax + dx * t / L) * 16), (int)((ay + dy * t / L) * 16), (int)((ax + dx * e / L) * 16), (int)((ay + dy * e / L) * 16), th, r);
+  }
+}
+static void darc(int cx, int cy, int rx, int ry, int a0, int a1, int th, const unsigned char * r, int dash) { // (pixels; y up)
+  const int n = (a1 > a0 ? a1 - a0 : a0 - a1) / 9 + 1;
+  float px = cx + rx * cosf(a0 * 0.0174533f), py = cy - ry * sinf(a0 * 0.0174533f);
+  for (int k = 1; k <= n; ++k) {
+    const float a = (a0 + (a1 - a0) * (float)k / n) * 0.0174533f, qx = cx + rx * cosf(a), qy = cy - ry * sinf(a);
+    if (!dash || (k & 1)) ui_seg16((int)(px * 16), (int)(py * 16), (int)(qx * 16), (int)(qy * 16), th, r);
+    px = qx; py = qy;
+  }
+}
+static void dhead(int ax, int ay, int bx, int by, int th, const unsigned char * r) { // (an arrowhead at b, from a)
+  const float dx = bx - ax, dy = by - ay, L = sqrtf(dx * dx + dy * dy);
+  if (L < 1) return;
+  const float ux = dx / L, uy = dy / L, h = 7;
+  ui_seg16(bx * 16, by * 16, (int)((bx - h * (ux * 0.88f - uy * 0.47f)) * 16), (int)((by - h * (uy * 0.88f + ux * 0.47f)) * 16), th, r);
+  ui_seg16(bx * 16, by * 16, (int)((bx - h * (ux * 0.88f + uy * 0.47f)) * 16), (int)((by - h * (uy * 0.88f - ux * 0.47f)) * 16), th, r);
+}
+static void draw_diag(const item & it, int y, int bg) {
+  const char * s = it.s;
+  if (*s == 'h') { while (*s && *s != ';') ++s; if (*s) ++s; }
+  while (*s) {
+    const char c = *s++;
+    int n[6] = {0}, k = 0;
+    while (k < 6 && (*s == '-' || (*s >= '0' && *s <= '9'))) { n[k++] = atoi(s); if (*s == '-') ++s; while (*s >= '0' && *s <= '9') ++s; if (*s == ',') ++s; else break; }
+    const char * lab = s; while (*s && *s != ';') ++s;
+    const int ln = int(s - lab);
+    if (*s) ++s;
+    const int X0 = it.x, Y0 = y, ax = X0 + 2 * n[0], ay = Y0 + 2 * n[1], bx = X0 + 2 * n[2], by = Y0 + 2 * n[3];
+    const int col = c == 'f' || c == 'L' || c == 'd' || c == 'b' || c == 'T' || c == 'O' ? UC_INK : c == 'a' ? UC_RED : c == 'v' ? UC_GREEN : c == 'r' ? UC_ACC : UC_SUB;
+    const unsigned char * r = ui_ramp(0, col, bg);
+    switch (c) {
+    case 'o': case 'O': darc(ax, ay, 2 * n[2], 2 * n[2], 0, 360, 16, r, c == 'o'); break;
+    case 'e': darc(ax, ay, 2 * n[2], 2 * n[3], 0, 360, 16, r, 1); break;
+    case 'u': case 'r':
+      darc(ax, ay, 2 * n[2], 2 * n[2], n[3], n[4], c == 'r' ? 24 : 32, r, 0);
+      if (c == 'r') { // (the head at a1, along the arc's direction)
+        const float a = n[4] * 0.0174533f, d = n[4] > n[3] ? 1.f : -1.f, R = 2.f * n[2];
+        const int ex = (int)(ax + R * cosf(a)), ey = (int)(ay - R * sinf(a));
+        dhead((int)(ex + d * 6 * sinf(a)), (int)(ey + d * 6 * cosf(a)), ex, ey, 24, r);
+      }
+      break;
+    case 'l': case 'k': case 'L': dseg(ax, ay, bx, by, c == 'L' ? 40 : 16, r, c == 'k'); break;
+    case 'f': case 'a': case 'v': case 'c': {
+      const int th = c == 'c' ? 16 : c == 'f' ? 36 : 28;
+      dseg(ax, ay, bx, by, th, r, c == 'c');
+      dhead(ax, ay, bx, by, th, r);
+      if (ln) { // the label past the tip, out of the arrow's way
+        const int w = ui_text_width(&ui_tr10, lab, ln), lx = bx > ax + 2 ? bx + 3 : bx < ax - 2 ? bx - w - 3 : bx + 4, ly = by > ay + 2 ? by + 11 : by < ay - 2 ? by - 2 : by + 4;
+        ui_draw_text(&ui_tr10, lab, ln, lx, ly, ui_ramp(0, col, bg), 0);
+      }
+    } break;
+    case 't': case 'T': ui_draw_text(&ui_tr10, lab, ln, ax, ay, r, 0); break;
+    case 'd': ui_fill(ax - 3, ay - 2, 7, 5, ui_col(0, UC_INK)); ui_fill(ax - 2, ay - 3, 5, 7, ui_col(0, UC_INK)); break;
+    case 'p': ui_fill(ax - 3, ay, 7, 1, ui_col(0, UC_SUB)); ui_fill(ax, ay - 3, 1, 7, ui_col(0, UC_SUB)); break;
+    case 'b': dseg(ax, ay, ax + 2 * n[2], ay, 24, r, 0); dseg(ax + 2 * n[2], ay, ax + 2 * n[2], ay + 2 * n[3], 24, r, 0);
+      dseg(ax + 2 * n[2], ay + 2 * n[3], ax, ay + 2 * n[3], 24, r, 0); dseg(ax, ay + 2 * n[3], ax, ay, 24, r, 0); break;
+    }
+  }
+}
+#endif
 static void draw_table(const item & it, int y, int bg) {
   short cw[16], ra[4], rh[4], cx[16];
   int nc, nr;
@@ -609,6 +689,13 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
 #if defined FLOWCE_PHYS || defined HOSTGIAC
     if (const char * nt = steps_note(v[i])) { // (a Physics note: its text, wrapped, under the step above)
       y = wrap_text(K_TEXT, &ui_tr12, nt, y, 15) + 6;
+      fe = -1;
+      continue;
+    }
+    if (const char * dg = steps_diagram(v[i])) { // (a Physics diagram: its height in 2 px units after h, else 50)
+      const int h = dg[0] == 'h' ? 2 * atoi(dg + 1) : 100;
+      put(K_DIAG, dup(dg, strlen(dg)), X, y, W, h, 0, 0);
+      y += h + 8;
       fe = -1;
       continue;
     }
@@ -787,6 +874,9 @@ static void draw_item(const item & it, int y, int bg) { // y: its top on the scr
   case K_BOX: ui_rrect(0, x, y, it.w, it.h, 8, UC_ACCSOFT, bg); return;
 #endif
   case K_TABLE: draw_table(it, y, bg); return;
+#if defined FLOWCE_PHYS || defined HOSTGIAC
+  case K_DIAG: draw_diag(it, y, bg); return;
+#endif
   case K_CHIP: { // (as the console's forms chip)
     ui_rrect(0, x, y, it.w, it.h, 6, UC_ACCSOFT, bg);
     const int w1 = ui_draw_text(&ui_tb9, it.s, -1, x + 6, y + it.base, ui_ramp(0, UC_ACC, UC_ACCSOFT), 0);

@@ -21,6 +21,8 @@
   --pk-vectors: #d9480f;
   --pk-series: #c2255c;
   --pk-calc3: #2b8a3e;
+  --pk-collisions: #1971c2;
+  --pk-circular: #e8590c;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -45,6 +47,8 @@
     --pk-vectors: #ffa94d;
     --pk-series: #f783ac;
     --pk-calc3: #69db7c;
+    --pk-collisions: #74c0fc;
+    --pk-circular: #ffa94d;
     color-scheme: dark;
   }
 }
@@ -259,6 +263,7 @@ kbd {
 .pk-state.changed { color: var(--acc); font-weight: 650; }
 .pk-body { padding: .1rem 1.2rem 1.1rem; }
 .pk-note { margin: .7rem 0 0; padding: .55rem .8rem; border-radius: 10px; background: var(--beta-bg); color: var(--beta-ink); font-size: .92rem; }
+.pk-alt { margin: .3rem .3rem 0 0; padding: .25rem .6rem; border: 1px solid var(--acc); border-radius: 8px; background: none; color: var(--acc); font: inherit; font-size: .9rem; cursor: pointer; }
 .pk-reset { display: block; margin: .75rem 0 0; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-size: .92rem; font-weight: 650; cursor: pointer; }
 .pk-reset:hover:not(:disabled) { text-decoration: underline; }
 .pk-reset:disabled { opacity: .5; cursor: not-allowed; }

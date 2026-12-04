@@ -59,7 +59,7 @@ enum {
   R_C3ONE, R_C3L, R_C3IFORM, R_C3PART, R_C3PUT, R_C3ON, R_C3OFF, R_C3DEN0, R_C3AT, R_C3GIVEN, R_C3DX, R_C3CHF, R_C3TERMS, R_C3SUBX, R_C3SIMP, R_C3GRAD, R_C3GAT, R_C3VEC, R_C3PQ, R_C3SAME, R_C3DEG, R_C3ANG, R_C3VZ, R_C3UNIT, R_C3DOT, R_C3MAG, R_C3CRIT, R_C3UP, R_C3DOWN, R_C3NOCH, R_C3NOCH3, R_C3F0, R_C3INC, R_C3DF, R_C3LIN, R_C3NOACT, R_C3ACT, R_C3SEC, R_C3Q2, R_C3QAT, R_C3ACT2, R_C3TPE, R_C3NORM, R_C3TPI, R_C3SIGN, R_C3WORST, R_C3REL0, R_C3REL, R_C3PCT, R_C3DT, R_C3CONST, R_C3MISS, R_C3MISS2, R_C3PUTV, R_C3SOLR, R_C3NO, R_C3FML, R_C3RELN, R_C3DEGR, R_C3ISO, R_C3UNITS,
 #endif
 #if defined FLOWCE_PHYS || defined HOSTGIAC // (the Physics edition: steps_ph.inc; a step's own title, a line going on, a note)
-  R_PHT, R_PHC, R_PHN,
+  R_PHT, R_PHC, R_PHN, R_PHD,
 #endif
   R_NRULES
 };
@@ -620,6 +620,7 @@ static const rule_t RULES[]={
   {SP(""),0,T_A},
   {SP(""),0,T_A},
   {SP(""),0,T_A},
+  {SP(""),0,T_A},
 #endif
 };
 static_assert(sizeof(RULES)/sizeof(RULES[0])==R_NRULES,"RULES[] and the R_* enum must stay aligned");
@@ -631,6 +632,7 @@ static const char * const RELT[5]={"=","<","<=",">",">="};
 
 #if defined FLOWCE_PHYS || defined HOSTGIAC // (a Physics step's title is its own text, in b; a note's text: steps_note)
 const char * steps_note(const step_t & s){ return s.rule==R_PHN && s.b.type==_STRNG?s.b._STRNGptr->c_str():0; }
+const char * steps_diagram(const step_t & s){ return s.rule==R_PHD && s.b.type==_STRNG?s.b._STRNGptr->c_str():0; } // (a Physics diagram: its spec, focus_steps.cc draws it)
 const char * steps_title(const step_t & s){ if (s.rule==R_PHT && s.b.type==_STRNG) return s.b._STRNGptr->c_str(); static char t[ST_MAX+1]; return st_unpack(RULES[s.rule].title,t); }
 #else
 const char * steps_title(const step_t & s){ static char t[ST_MAX+1]; return st_unpack(RULES[s.rule].title,t); } // (till the next call: the steps page copies it)

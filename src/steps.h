@@ -35,6 +35,7 @@ extern int steps_method, steps_methods;
 #if defined FLOWCE_PHYS || defined HOSTGIAC
 extern const int steps_ph_rule0; // (the Physics edition's rules: steps_ph.inc)
 const char * steps_note(const step_t & s); // (a Physics note's text, 0 for another step)
+const char * steps_diagram(const step_t & s); // (a Physics diagram's spec: focus_steps.cc's K_DIAG)
 #endif
 #if defined FLOWCE_CALC3 || defined HOSTGIAC
 extern const int steps_c3_rule0; // (the Calc 3 unit's rules: from this one on, steps_c3.inc)
