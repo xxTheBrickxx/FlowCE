@@ -45,6 +45,8 @@ case "$VARIANT" in
     ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} CALC3=${P:4:1} PHYS=${P:5:1} PHMOM=${P:6:1} PHUCM=${P:7:1} LTOINL=-$I BARRETT=$B" ;;
   en-steps-q[01][01][01][01][01][01]-i[0-9]*-v15) P=${VARIANT#en-steps-q}; I=${P#*-i}; I=${I%-v15}; B=0; [ "${I%b}" != "$I" ] && { B=1; I=${I%b}; }
     ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} CALC3=${P:4:1} PHYS=${P:5:1} LTOINL=-$I BARRETT=$B" ;;
+  en-steps-q[01][01][01][01][01][01][01][01][01]-i[0-9]*-v15) P=${VARIANT#en-steps-q}; I=${P#*-i}; I=${I%-v15}; B=0; [ "${I%b}" != "$I" ] && { B=1; I=${I%b}; }
+    ARGS="APPLANG=en STEPS=1 SERIES=${P:0:1} VECTORS=${P:1:1} STATS=${P:2:1} DIFFEQ=${P:3:1} CALC3=${P:4:1} PHYS=${P:5:1} PHMOM=${P:6:1} PHUCM=${P:7:1} AERO=${P:8:1} LTOINL=-$I BARRETT=$B" ;; # (a ninth digit: the Aerospace edition)
   en-khicas-v15) ARGS="APPLANG=en KHICAS=1"; export APP_NAME=KhiFlow APP_INFO="KhiCAS + Flow - CAS - GNU GPL" ;; # (its own name in APPS)
   *) echo "unknown variant $VARIANT"; exit 2 ;;
 esac

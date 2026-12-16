@@ -13,6 +13,10 @@ measured size and the limit beside the boxes and offers the bundles that exist (
 `tools/personal/catalog_check.py` (run by `site_build.sh` and `publish.ps1`) fails if a unit or file of the live
 page's catalog would disappear; `live_check.py` (end of `publish.ps1`) checks every published file's SHA-256.
 
+**Permanent rule (all three editions: Math, AP Physics C, Aerospace Engineering): never remove an older unit when
+publishing a new one.** Every unit ever released stays an optional checkbox on the page, and its bundle stays
+downloadable.
+
 When the user says **"Here's my next unit recap"**, do the steps below in order.
 
 ## Units so far
@@ -23,6 +27,28 @@ When the user says **"Here's my next unit recap"**, do the steps below in order.
 | physics: uniform circular motion | `PHUCM=1` / `FLOWCE_PH_UCM` | Physics guide → Uniform circular motion: Solve by situation (A-G), FRQ Coach (6 FRQs, packet order), Formulas & diagrams (85 rows) | `src/steps_ph_ucm.inc` (u0-u84), lists `u0..u16` in `focus_menu.cc` | `tests/physics/ucm_cases.txt`, `ucm_check.py`, `cemu_ucm.sh` |
 
 Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A new unit appends a digit.
+
+## Aerospace Engineering edition (third edition, personal-6)
+- Variant `en-steps-q000001001` (9th digit AERO=1, makefile `AERO`: `-DFLOWCE_PHYS -DFLOWCE_AERO -DFLOWCE_PH_AE`, no
+  Physics unit). The Physics guide's engine (`steps_ph.inc`, its `PH_EXT` extensions) with its own rows and menu:
+  `src/steps_ae_rows.inc` (X-macro `AE(id, ax, fl, pl, an, cd)`; ids in `steps_ae_ids.h`, text in `steps_ae_src.inc`,
+  compressed by `phzip.sh` into `steps_ae_z.inc` with its own grammar, so Physics' `steps_ph_z.inc` never changes),
+  builtins and unit fields in `src/steps_ae.inc` (`|<dim>name`: any unit, converted to SI with the step shown; `_name`
+  text; `&mt` W&B / composite centroid, `&vor` `&vorb` `&vorq`, `&conv`), menus `ND_*` in `focus_menu.cc`
+  (`#ifdef FLOWCE_AERO`), diagrams from `tools/personal/ae_gen.py` (`src/steps_ae_dg.h`; draw_diag adds X Y Z D).
+- Size: 2,815,847 (-i20, 2.2 KB left). Write builtins with `aePT`/`aePN` (snprintf), never std::string chains: the
+  first version (string chains, an airfoil drawing) was 39 KB over.
+- Host tests: `HGV=aero bash tools/personal/hostbuild.sh`, `HGV=aero python tests/physics/run_phys_tests.py
+  tests/aero/cases.txt` (row = 1 + index). CEmu: `bash tests/aero/cemu_aero.sh <bundle> <tag>`.
+- Bundle `FlowCE-Aerospace.b84` (versions.txt `aerospace-N`), site: `files/aerospace.json` (unit `aero1`), the
+  chooser's third radio, `?edition=aerospace`. A new Aerospace unit: its rows (a flag `FLOWCE_AE_U<n>` around them),
+  a variant digit, a list in `ND_HOME`, a tile in site/index.html, a unit in aerospace.json / PACK_NAMES, a marker in
+  verify_bundle.py.
+- Not yet in the app (personal-6 was built in a hurry for a test): the reference pages (AOPA lessons, history,
+  anatomy, stability, navigation systems, chart symbols), the airfoil drawing, practice beyond VOR. Diagrams for them
+  are already generated in steps_ae_dg.h. PLTW's "two main reasons for technology development" wording: not found.
+- site/build.sh: upstream's Inequalz download no longer matches its pinned hash; use the pinned copy from gh-pages
+  (`git show origin/gh-pages:artifice-v3/Inequalz.8ek`, SHA-256 1899cf87...) with `FLOWCE_INEQUALZ_FILE`.
 
 ## Two editions (installer: "Choose your edition" at the top)
 - **Math**: `FlowCE.b84` = `en-steps-q00011-i20-v15` (calc3 + diffeq), its add-on combinations beside it. Its app must

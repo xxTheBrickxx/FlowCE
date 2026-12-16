@@ -127,7 +127,64 @@ static const c3pre C3PRE[] = {
 };
 #define C3NN 12
 #endif
-#ifdef FLOWCE_PHYS
+#ifdef FLOWCE_AERO
+// the Aerospace Engineering edition (open at launch; more > Aerospace): lists in a tree, as the Physics guide's. Each
+// node's rows (I: a row of steps_ae_rows.inc by its id; N: a list by its node) give both its menu and C3T
+#include "steps_ae_ids.h"
+enum { AN_HOME, AN_LD, AN_ATM, AN_WB, AN_CG, AN_VOR, AN_CONV, AN_FORM, AN_TOOLS };
+#define I(id, pv, label) X(id, pv, label)
+#define N(n, pv, label) X(-1 - (n), pv, label)
+#define ND_HOME I(AE_LDALL, "L,D", "Lift + drag + L/D (all at once)") N(AN_LD, "L", "Lift & drag solvers...") \
+  N(AN_ATM, "rho", "Atmosphere (ISA)...") N(AN_WB, "CG", "Weight & balance...") N(AN_CG, "xbar", "Centroids (shapes)...") \
+  N(AN_VOR, "VOR", "VOR...") N(AN_CONV, "ft>m", "Convert units...") \
+  N(AN_FORM, "=", "Formula sheet...") N(AN_TOOLS, "f'", "Math tools...")
+#define ND_LD I(AE_L, "L", "Lift L = q S C_L") I(AE_D, "D", "Drag D = q S C_D") I(AE_Q, "q", "Dynamic pressure q") \
+  I(AE_LD, "L/D", "Lift-to-drag ratio") I(AE_LALT, "h>L", "Lift from altitude (ISA)") I(AE_VL, "V", "Speed V needed (from lift)") \
+  I(AE_SL, "S", "Wing area S (from lift)") I(AE_CLL, "C_L", "Lift coefficient C_L") I(AE_RHOL, "rho", "Density rho (from lift)") \
+  I(AE_CDD, "C_D", "Drag coefficient C_D") I(AE_VD, "V", "Speed V (from drag)") I(AE_SD, "S", "Wing area S (from drag)") \
+  I(AE_RHOD, "rho", "Density rho (from drag)") I(AE_RATIO, "L2/L1", "Compare: ratio L2/L1, D2/D1")
+#define ND_ATM I(AE_RH, "rho", "T, P, rho from altitude") I(AE_TH, "T", "Temperature from altitude") \
+  I(AE_PH, "P", "Pressure from altitude") I(AE_HT, "h", "Altitude from temperature") I(AE_HP, "h", "Altitude from pressure") \
+  I(AE_RPT, "rho", "Density from P and T") I(AE_STRAT, "11km", "Above 11 km (stratosphere)") \
+  I(AE_ALTCMP, "h2/h1", "Compare two altitudes") I(AE_NASAE, "ft", "NASA classroom model (ft, F)") \
+  I(AE_NASAM, "m", "NASA classroom model (m, C)")
+#define ND_WB I(AE_WB, "CG", "Find CG: table, limits") I(AE_WBCHG, "dW", "Several changes: new CG") \
+  I(AE_MOVE, "x1>x2", "Move a weight: new CG") I(AE_HOWFAR, "d", "How far to move a weight") \
+  I(AE_HOWMUCH, "w", "How much weight to move") I(AE_ADD, "+w", "Add a weight at an arm") \
+  I(AE_REMOVE, "-w", "Remove a weight") I(AE_WHERE, "x", "Where to put added weight") I(AE_FUEL, "gal", "Fuel burned: new CG")
+#define ND_CG I(AE_COMP, "sum", "Composite / with holes") I(AE_RECT, "b,h", "Rectangle or square") \
+  I(AE_TRI, "3pts", "Triangle (3 vertices)") I(AE_RTRI, "b/3", "Right triangle") I(AE_CIRC, "r", "Circle") \
+  I(AE_SEMI, "4r/3pi", "Semicircle") I(AE_QUART, "1/4", "Quarter circle") I(AE_TRAP, "a,b", "Trapezoid")
+#define ND_VOR I(AE_VORA, "R,OBS", "A: position -> instrument") I(AE_VORB, "CDI", "B: instrument -> position") \
+  I(AE_RECIP, "+180", "C: reciprocal, course to set") I(AE_VORQ, "?", "D: practice (new each number)") \
+  I(AE_VOREX, "ex", "Examples (090 / 270)") I(AE_FVOR, "!", "VOR rules")
+#define ND_CONV I(AE_CVV, "kt", "Speed") I(AE_CVH, "ft", "Length, altitude") I(AE_CVA, "ft^2", "Area") \
+  I(AE_CVF, "lb", "Force") I(AE_CVP, "inHg", "Pressure") I(AE_CVT, "F", "Temperature") I(AE_CVD, "slug", "Density")
+#define ND_FORM I(AE_FLIFT, "L", "Lift and drag") I(AE_FATM, "T,P", "Atmosphere") I(AE_FWB, "CG", "Weight & balance") \
+  I(AE_FVOR, "VOR", "VOR rules")
+#define R_(pv, label) {0, 0, pv, label, 0, 0}
+#define X(r, pv, label) R_(pv, label),
+static const fm_item a0[] = { ND_HOME }; static const fm_item a1[] = { ND_LD }; static const fm_item a2[] = { ND_ATM };
+static const fm_item a3[] = { ND_WB }; static const fm_item a4[] = { ND_CG }; static const fm_item a5[] = { ND_VOR };
+static const fm_item a6[] = { ND_CONV }; static const fm_item a7[] = { ND_FORM };
+#undef X
+#undef R_
+static const fm_item c3nT[] = { // the math tools: templates for the edit line, the graph
+  {"solve(,x)", 3, 0, "Solve an equation for x", 0, 0}, {"solve(=,)", 3, 0, "Rearrange: solve for a letter", 0, 0},
+  {"solve([,],[x,y])", 9, 0, "Solve two equations", 0, 0}, {"sqrt(()^2+()^2)", 9, 0, "Size from components", 0, 0},
+  {"*pi/180", 0, 0, "Degrees to radians", 0, 0}, {"sin(*pi/180)", 8, 0, "sin of degrees (cos: edit)", 0, 0},
+  {"atan()*180/pi", 8, 0, "Inverse tan, in degrees", 0, 0}, {"evalf()", 1, 0, "Decimal value", 0, 0},
+  {"*10^()", 1, 0, "Scientific notation", 0, 0}, {0, 0, "y=", "Graph the line (y in x)", 0, FA_GRAPH} };
+#define C3W 14
+#define X(r, pv, label) (short)(r),
+static const short C3T[][C3W] = { {ND_HOME}, {ND_LD}, {ND_ATM}, {ND_WB}, {ND_CG}, {ND_VOR}, {ND_CONV}, {ND_FORM},
+  {0, 0, 0, 0, 0, 0, 0, 0, 0, 0} };
+#undef X
+#undef I
+#undef N
+#define C3NN ((int)(sizeof(C3T) / sizeof(C3T[0])))
+#endif
+#if defined FLOWCE_PHYS && !defined FLOWCE_AERO
 // the Physics edition (AP Physics C: Mechanics; more > Physics, open at launch): the guide's lists in a tree (C3N,
 // node 0 the Physics list), as the Calc 3 unit's. A row: a problem's form (>= 0: steps_ph.inc's PH[] row, 0-based,
 // AF_C3 + it; a row with no fields is a page: its steps open at once), a list (-1 - its node), a concept card
@@ -335,7 +392,11 @@ static const fm_item m_more[] = {
   {0, 0, 0, "Calc 3", "Sets 32-38", FA_C3}, // (the personal edition's unit)
 #endif
 #ifdef FLOWCE_PHYS
+#ifdef FLOWCE_AERO
+  {0, 0, 0, "Aerospace", "solvers, VOR, W&B", FA_C3}, // (the Aerospace edition's guide)
+#else
   {0, 0, 0, "Physics", "collisions, math tools", FA_C3}, // (the Physics edition's guide)
+#endif
 #endif
   {0, 0, 0, "Graph", "line or answer", FA_GRAPH},
   {0, 0, 0, "All commands", "search", FA_CATALOG},
@@ -386,7 +447,12 @@ static const fm_menu C3N[12] = { {0, 1, N(c3n0), c3n0}, {0, 1, N(c3n1), c3n1}, {
   {0, 1, N(c3n4), c3n4}, {0, 1, N(c3n5), c3n5}, {0, 1, N(c3n6), c3n6}, {0, 1, N(c3n7), c3n7}, {0, 1, N(c3n8), c3n8},
   {0, 1, N(c3n9), c3n9}, {0, 1, N(c3n10), c3n10}, {0, 1, N(c3n11), c3n11} }; // (lists: each row its form or a list)
 #endif
-#ifdef FLOWCE_PHYS
+#ifdef FLOWCE_AERO
+static const fm_menu C3N[] = { {0, 1, N(a0), a0}, {0, 1, N(a1), a1}, {0, 1, N(a2), a2}, {0, 1, N(a3), a3}, {0, 1, N(a4), a4},
+  {0, 1, N(a5), a5}, {0, 1, N(a6), a6}, {0, 1, N(a7), a7}, {0, 1, N(c3nT), c3nT} };
+static_assert(sizeof(C3N) / sizeof(C3N[0]) == sizeof(C3T) / sizeof(C3T[0]), "C3N and C3T: one row per list");
+#endif
+#if defined FLOWCE_PHYS && !defined FLOWCE_AERO
 #define L_(a) {0, 1, N(a), a}
 static const fm_menu C3N[] = { L_(c3n0),
 #ifdef FLOWCE_PH_MOM

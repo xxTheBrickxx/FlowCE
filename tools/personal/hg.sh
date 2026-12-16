@@ -7,5 +7,5 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="/mnt/$(echo "${REPO:1:1}" | tr 'A-Z' 'a-z')${REPO:2}"
 f="$REPO/tools/personal/.args_$$"
 printf '%s\0' "$@" > "$f"
-MSYS_NO_PATHCONV=1 wsl.exe -d "${FLOWCE_WSL:-Ubuntu-24.04}" -- bash -c "xargs -0 -a $W/tools/personal/.args_$$ \$HOME/flowce/hostgiac/bin/hostgiac-\${HGV:-worktree}" 2>&1 | tr -d '\0'
+MSYS_NO_PATHCONV=1 wsl.exe -d "${FLOWCE_WSL:-Ubuntu-24.04}" -- bash -c "xargs -0 -a $W/tools/personal/.args_$$ \$HOME/flowce/hostgiac/bin/hostgiac-${HGV:-worktree}" 2>&1 | tr -d '\0'
 rc=${PIPESTATUS[0]}; rm -f "$f"; exit $rc

@@ -604,7 +604,11 @@ static void draw_diag(const item & it, int y, int bg) {
     const int ln = int(s - lab);
     if (*s) ++s;
     const int X0 = it.x, Y0 = y, ax = X0 + 2 * n[0], ay = Y0 + 2 * n[1], bx = X0 + 2 * n[2], by = Y0 + 2 * n[3];
+#ifdef FLOWCE_AERO // (Aerospace: X a red thick line, Y a red circle, Z red text, D a small dot)
+    const int col = c == 'f' || c == 'L' || c == 'd' || c == 'b' || c == 'T' || c == 'O' || c == 'D' ? UC_INK : c == 'a' || c == 'X' || c == 'Y' || c == 'Z' ? UC_RED : c == 'v' ? UC_GREEN : c == 'r' ? UC_ACC : UC_SUB;
+#else
     const int col = c == 'f' || c == 'L' || c == 'd' || c == 'b' || c == 'T' || c == 'O' ? UC_INK : c == 'a' ? UC_RED : c == 'v' ? UC_GREEN : c == 'r' ? UC_ACC : UC_SUB;
+#endif
     const unsigned char * r = ui_ramp(0, col, bg);
     switch (c) {
     case 'o': case 'O': darc(ax, ay, 2 * n[2], 2 * n[2], 0, 360, 16, r, c == 'o'); break;
@@ -628,6 +632,12 @@ static void draw_diag(const item & it, int y, int bg) {
       }
     } break;
     case 't': case 'T': ui_draw_text(&ui_tr10, lab, ln, ax, ay, r, 0); break;
+#ifdef FLOWCE_AERO
+    case 'X': dseg(ax, ay, bx, by, 48, r, 0); break;
+    case 'Y': darc(ax, ay, 5, 5, 0, 360, 32, r, 0); break;
+    case 'Z': ui_draw_text(&ui_tr10, lab, ln, ax, ay, r, 0); break;
+    case 'D': ui_fill(ax - 1, ay - 1, 3, 3, ui_col(0, UC_INK)); break;
+#endif
     case 'd': ui_fill(ax - 3, ay - 2, 7, 5, ui_col(0, UC_INK)); ui_fill(ax - 2, ay - 3, 5, 7, ui_col(0, UC_INK)); break;
     case 'p': ui_fill(ax - 3, ay, 7, 1, ui_col(0, UC_SUB)); ui_fill(ax, ay - 3, 1, 7, ui_col(0, UC_SUB)); break;
     case 'b': dseg(ax, ay, ax + 2 * n[2], ay, 24, r, 0); dseg(ax + 2 * n[2], ay, ax + 2 * n[2], ay + 2 * n[3], 24, r, 0);

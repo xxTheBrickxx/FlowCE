@@ -31,7 +31,7 @@ def host(args):
     f.write_bytes(b''.join(a.encode('utf-8') + b'\0' for a in args))
     try:
         r = subprocess.run(['wsl.exe', '-d', DISTRO, '--', 'bash', '-c',
-                            f'xargs -0 -a {wslpath(f)} $HOME/flowce/hostgiac/bin/hostgiac-${{HGV:-worktree}}'],
+                            f'xargs -0 -a {wslpath(f)} $HOME/flowce/hostgiac/bin/hostgiac-' + os.environ.get('HGV', 'worktree')],
                            capture_output=True)
     finally:
         f.unlink()

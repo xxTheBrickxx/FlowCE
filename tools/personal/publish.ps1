@@ -78,7 +78,7 @@ else { gh api -X PUT "repos/$Slug/pages" -f 'source[branch]=gh-pages' -f 'source
 gh release view $Release --repo $Slug 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
   $files = Get-ChildItem "_site\files\*.b84" | ForEach-Object { $_.FullName } # (the page's own bytes: the tested files)
-  $notes = "Personal edition of FlowCE, two editions. Math: FlowCE.b84 (Calc 3 + Differential equations; the other .b84 files: its add-on combinations). AP Physics C: Mechanics: FlowCE-Physics.b84 (both units: Momentum, Impulse & Collisions; Uniform Circular Motion), FlowCE-Physics-collisions.b84 and FlowCE-Physics-circular.b84 (one unit each). Install from $Page"
+  $notes = "Personal edition of FlowCE, three editions. Math: FlowCE.b84 (Calc 3 + Differential equations; the other .b84 files: its add-on combinations). AP Physics C: Mechanics: FlowCE-Physics.b84 (both units: Momentum, Impulse & Collisions; Uniform Circular Motion), FlowCE-Physics-collisions.b84 and FlowCE-Physics-circular.b84 (one unit each). Aerospace Engineering: FlowCE-Aerospace.b84 (Unit 1: Aerospace Fundamentals). Install from $Page"
   Run git @('tag', '-f', $Release)
   Run git @('push', '-f', 'origin', "refs/tags/$Release")
   Run gh (@('release', 'create', $Release, '--repo', $Slug, '--title', "FlowCE personal edition: $Release", '--notes', $notes, '--latest') + $files)

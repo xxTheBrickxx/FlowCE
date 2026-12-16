@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from verify_bundle import MARKERS  # noqa: E402
 
 PAGE = 'https://xxthebrickxx.github.io/FlowCE/'
-UNIT = {'calc3': 'calc3', 'collisions': 'collisions', 'circular': 'circular'}
+UNIT = {'calc3': 'calc3', 'collisions': 'collisions', 'circular': 'circular', 'aero1': 'aero1'}
 
 
 def app_bytes(data):
@@ -37,7 +37,7 @@ def main():
         for code, b in c['builds'].items():
             units = [p for p, bit in zip(c['packs'], code) if bit == '1']
             want[b['file']] = (ed, code, units, hashlib.sha256((site / 'files' / b['file']).read_bytes()).hexdigest())
-    for f in ('editions.json', 'packs.json', 'physics.json', 'catalog.json'):
+    for f in ('editions.json', 'packs.json', 'physics.json', 'aerospace.json', 'catalog.json'):
         if (site / 'files' / f).exists(): want.setdefault(f, (None, None, [], hashlib.sha256((site / 'files' / f).read_bytes()).hexdigest()))
     left, t0 = dict(want), time.time()
     while left and time.time() - t0 < 600:

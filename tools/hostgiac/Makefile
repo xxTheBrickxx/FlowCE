@@ -10,6 +10,8 @@ REPO := $(abspath $(HG)/../..)
 # the steps build's packs all in (makefile: SERIES, VECTORS)
 DEFS := -DHOSTGIAC -DHOSTGIAC_TT -DTICE -DFLOWCE -DHAVE_CONFIG_H -DXLIGHT -DCOMPILE_FOR_STABILITY -DMP_16BIT \
         -DWITH_LAPLACE -DWITH_DESOLVE -DWITH_EQW -DWITH_PLOT -DWITH_STATS -DFLOWCE_SERIES -DFLOWCE_VECTORS
+# (build.sh aero: the Aerospace edition's guide in place of the Physics one)
+DEFS += $(EXTRA_DEFS)
 SAN ?= -fsanitize=address -fno-omit-frame-pointer
 OPT ?= -O1
 # CEdev: -fno-exceptions -fno-threadsafe-statics, its own small C++ headers (here: include/).

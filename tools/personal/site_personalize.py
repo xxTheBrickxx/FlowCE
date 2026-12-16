@@ -33,8 +33,8 @@ s = s.replace('<a class="wordmark" href="#">Flow<span>CE</span></a>', '<a class=
 if repo:
     s = s.replace('<a href="https://github.com/tommyb3ll/FlowCE">GitHub</a>', f'<a href="{repo}">GitHub</a>', 1)
 banner = ('<p class="pill" style="display:block;margin:0 0 12px">Personal edition ({rel}) of '
-          '<a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in two editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; '
-          '<strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion. '
+          '<a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in three editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; '
+          '<strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion; <strong>Aerospace Engineering</strong> opens on its Aerospace menu (Unit 1: Aerospace Fundamentals). '
           'Math\'s standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics\' place: both don\'t fit). '
           'A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. '
           'Not an official FlowCE release.</p>').format(rel=rel)
@@ -49,7 +49,7 @@ vf = pathlib.Path('releases') / rel / 'versions.txt'
 if vf.exists():
     for line in vf.read_text().split('\n'):
         if line.strip(): f, v = line.split(); vers[f] = v
-math_ver, phys_ver = vers.get('FlowCE.b84', rel), vers.get('FlowCE-Physics.b84', '')
+math_ver, phys_ver, aero_ver = vers.get('FlowCE.b84', rel), vers.get('FlowCE-Physics.b84', ''), vers.get('FlowCE-Aerospace.b84', '')
 cut(r'<div class="pick" role="radiogroup" aria-label="Version to install">.*?</div>\s*')
 cut(r'\s*<div class="show-pick" role="group" aria-label="Show">.*?</div>')
 cut(r"\s*document\.getElementById\('hero-install'\)\.addEventListener\('click', \(\) => \{.*?\}\);")  # (it picked the Math edition)
@@ -67,6 +67,11 @@ chooser = f"""<section id="edition" class="wrap" style="padding-top:18px">
       <span class="opt-head"><strong>AP Physics C: Mechanics</strong> <span class="ver" data-ver="physics"></span></span>
       <span class="opt-text">Opens on the physics guide. Units (tick them below): Momentum, Impulse &amp; Collisions; Uniform Circular Motion (Solve by situation, FRQ Coach, Formulas &amp; diagrams). Physics Math Tools always. No Calc 3.</span>
     </label>
+    <label class="opt ed-opt">
+      <input type="radio" name="build" value="aerospace">
+      <span class="opt-head"><strong>Aerospace Engineering</strong> <span class="ver" data-ver="aerospace"></span></span>
+      <span class="opt-text">Opens on the Aerospace menu. Unit 1 (tick it below): lift, drag, q, L/D and every inverse; atmosphere (ISA, NASA classroom model); weight &amp; balance and CG corrections; centroids; VOR instrument; unit conversion. Any units in, every step shown.</span>
+    </label>
   </div>
   <p id="ed-info" aria-live="polite" style="margin:10px 0 6px"></p>
   <p class="fine"><strong>Switching editions replaces the other one.</strong> Both are the app <em>FlowCE</em> and each takes about 2.8 MB of the calculator's archive, so the other edition never fits beside it: when you connect, the page reads the free memory and, if the edition you picked doesn't fit, asks you to confirm the erase (the checkbox under Install). It then resets the calculator's archive (MEM &rarr; Reset &rarr; Archive &rarr; Both): every app, the installed FlowCE edition included, and every archived variable or program is deleted. The install itself ends with &ldquo;RAM Cleared&rdquo;, so programs and variables in RAM go too. Back up with TI Connect CE first. On OS 5.8.5 the page's v3 installer also erases RAM, apps and archive, after the same confirmation.</p>
@@ -78,7 +83,7 @@ else: s = s.replace('<main>\r\n', '<main>\r\n' + chooser.replace('\n', '\r\n'), 
 if 'id="edition"' not in s:
     raise SystemExit('site_personalize: no <main> for the edition chooser')
 eds = {}
-for key, f, title, ver in (('normal', 'FlowCE.b84', 'Math', math_ver), ('physics', 'FlowCE-Physics.b84', 'AP Physics C: Mechanics', phys_ver)):
+for key, f, title, ver in (('normal', 'FlowCE.b84', 'Math', math_ver), ('physics', 'FlowCE-Physics.b84', 'AP Physics C: Mechanics', phys_ver), ('aerospace', 'FlowCE-Aerospace.b84', 'Aerospace Engineering', aero_ver)):
     b = site / 'files' / f
     if b.exists():
         eds[key] = {'title': title, 'file': f, 'version': ver, 'size': packs.app_size(b), 'sha256': hashlib.sha256(b.read_bytes()).hexdigest()}
@@ -113,7 +118,11 @@ if sz.exists():
     if ph['default'] not in ph['builds']:
         raise SystemExit('site_personalize: no bundle for the Physics default (both units)')
     (site / 'files' / 'physics.json').write_text(json.dumps(ph, indent=1) + '\n')
-(site / 'files' / 'catalog.json').write_text(json.dumps({'release': rel, 'editions': {'math': pk, **({'physics': ph} if ph['builds'] else {})},
+ae = {'packs': ['aero1'], 'default': '1', 'max': packs_max, 'builds': {}, 'too_big': {}}
+if (site / 'files' / 'FlowCE-Aerospace.b84').exists():
+    ae['builds']['1'] = {'file': 'FlowCE-Aerospace.b84', 'size': packs.app_size(site / 'files' / 'FlowCE-Aerospace.b84'), 'sha256': sha('FlowCE-Aerospace.b84'), 'version': aero_ver}
+    (site / 'files' / 'aerospace.json').write_text(json.dumps(ae, indent=1) + '\n')
+(site / 'files' / 'catalog.json').write_text(json.dumps({'release': rel, 'editions': {'math': pk, **({'physics': ph} if ph['builds'] else {}), **({'aerospace': ae} if ae['builds'] else {})},
                                                         'files': sorted(x.name for x in (site / 'files').glob('*.b84'))}, indent=1) + '\n')
 if 'Personal edition (' not in s:
     raise SystemExit('site_personalize: the banner found no place (upstream page changed?)')
@@ -125,4 +134,5 @@ for f in ('chat.html', 'chat.js'):
     (site / f).unlink(missing_ok=True)
 (site / 'files' / 'version.txt').write_text(math_ver + '\n')
 if phys_ver: (site / 'files' / 'version-physics.txt').write_text(phys_ver + '\n')
+if aero_ver: (site / 'files' / 'version-aerospace.txt').write_text(aero_ver + '\n')
 print(f'personalized {p} ({n0} -> {len(s)} chars), chat and counter removed, version {rel}')

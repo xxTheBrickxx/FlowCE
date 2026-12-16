@@ -20,7 +20,9 @@ case "$V" in *[!a-zA-Z0-9_-]*|"") echo "usage: build.sh <variant> [giac ref] [pa
 if [ $# -ge 3 ]; then shift 2; PATCHES="$*"; else PATCHES=$([ "$V" = fixed ] && echo fix.patch || true); fi
 S=$B/stage-$V; T=$B/tree-$V
 rm -rf "$S"; mkdir -p "$S/giac" "$S/ustl" "$S/ustlsrc" "$S/src" "$T"
-if [ "$V" = worktree ]; then
+# (the variant "aero": the working tree, built with the Aerospace edition's guide, FLOWCE_AERO)
+EXTRA=""; [ "$V" = aero ] && EXTRA="-DFLOWCE_AERO -DFLOWCE_PH_AE"
+if [ "$V" = worktree ] || [ "$V" = aero ]; then
   cp "$REPO"/src/giac/*.cc "$REPO"/src/giac/*.h "$S/giac/"
   echo "working tree" > "$B/giac-ref-$V.txt"
 else
@@ -45,5 +47,5 @@ rm -rf "$S"
 # a change of the Makefile (flags) rebuilds everything
 stamp=$(md5sum "$HG/Makefile" | cut -d' ' -f1)
 if [ "$(cat "$B/obj-$V/.stamp" 2>/dev/null)" != "$stamp" ]; then rm -rf "$B/obj-$V"; mkdir -p "$B/obj-$V"; echo "$stamp" > "$B/obj-$V/.stamp"; fi
-make -s -f "$HG/Makefile" T="$T" OBJ="$B/obj-$V" EXE="$B/bin/hostgiac-$V" -j"${JOBS:-6}"
+make -s -f "$HG/Makefile" EXTRA_DEFS="$EXTRA" T="$T" OBJ="$B/obj-$V" EXE="$B/bin/hostgiac-$V" -j"${JOBS:-6}"
 echo "built $B/bin/hostgiac-$V (giac $(cat "$B/giac-ref-$V.txt")${PATCHES:+ + $PATCHES})"

@@ -23,6 +23,7 @@
   --pk-calc3: #2b8a3e;
   --pk-collisions: #1971c2;
   --pk-circular: #e8590c;
+  --pk-aero1: #0c8599;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -49,6 +50,7 @@
     --pk-calc3: #69db7c;
     --pk-collisions: #74c0fc;
     --pk-circular: #ffa94d;
+    --pk-aero1: #66d9e8;
     color-scheme: dark;
   }
 }

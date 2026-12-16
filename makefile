@@ -62,10 +62,13 @@ endif
 #              src/steps_ph.inc); built with no other pack (tools/personal: en-steps-q000001)
 #   PHMOM=1    with PHYS: its unit 1, momentum and collisions (FLOWCE_PH_MOM, the default)
 #   PHUCM=1    with PHYS: its unit 2, uniform circular motion (FLOWCE_PH_UCM, src/steps_ph_ucm.inc; en-steps-q000001<mom><ucm>)
+#   AERO=1     with PHYS: the Aerospace Engineering edition, the guide's engine with the Aerospace menu at launch,
+#              its unit 1 (FLOWCE_AERO, FLOWCE_PH_AE: src/steps_ae_rows.inc; en-steps-q000001001, no Physics unit)
 CALC3 ?= 0
 PHYS ?= 0
 PHMOM ?= 1
 PHUCM ?= 0
+AERO ?= 0
 SERIES ?= 1
 VECTORS ?= 1
 STATS ?= 1
@@ -93,6 +96,9 @@ ifeq ($(STEPS),1)
         endif
         ifeq ($(PHUCM),1)
             FEATURE_DEFS += -DFLOWCE_PH_UCM
+        endif
+        ifeq ($(AERO),1)
+            FEATURE_DEFS += -DFLOWCE_AERO -DFLOWCE_PH_AE
         endif
     endif
 endif
