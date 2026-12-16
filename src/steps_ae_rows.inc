@@ -98,7 +98,7 @@ AE(AE_NASAM, "", "h~altitude~h~~in METERS (number only): 3000",
   "T~C~n;p~kPa~n;rho~kg/m^3~n", "$T=15.04-0.00649*h\n$p=101.29*((T+273.1)/288.08)^5.256\n$rho=p/(0.2869*(T+273.1))\nNASA Glenn Earth Atmosphere Model, metric\nh in m, T in C, p in kPa")
 
 // ==== weight and balance (any consistent units)
-AE(AE_WB, "", "_n~names~items~?~optional: empty,pilot,pass,fuel,bags;[w~weights~W~~1000,200,100 (lb, kg...);[x~arms~arm~~40,70,100 (in from datum; - ahead);[lim~limits~fwd,aft~?~optional: fwd,aft[,max weight]",
+AE(AE_WB, "", "_n~names~items~?~optional: empty,pilot,pass,fuel,bags;[w~weights~W~~1000,200,100 (lb, kg...);[x~arms~arm~~40,70,100 (in from datum, - ahead);[lim~limits~fwd,aft~?~optional: fwd,aft[,max weight]",
   "Weight and balance table~&mt", "W~~n;M~~n;CG~~n", WB_CARD)
 AE(AE_WBCHG, "", "[w~weights~W~~now: 1000,200,100;[x~arms~arm~~40,70,100;[dw~changes~dW~~+ added, - removed: -100,100;[dx~at arms~arm~~where: 100,60;[lim~limits~fwd,aft~?~optional: fwd,aft[,max weight]",
   "Original table, the changes, the revised table~&mt", "W~~n;CG~~n;W_new~~n;CG_new~~n", WB_CARD)
