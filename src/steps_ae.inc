@@ -215,39 +215,42 @@ static NOINL bool aemt(){
   const int n=(int)w->size();
   if ((int)x->size()!=n || (y && (int)y->size()!=n) || n>12) return c3fail("one arm (x and y) for each weight (area); at most 12",-1),false;
   char nm[40],t[64],sb[200];
-  double W=0,M=0,My=0;
+  gen Wg=0,Mg=0,Myg=0; // (the sums in giac: a double running sum came out wrong on the calculator, v15.0)
   for (int i=0;i<n;++i){
     const double a=c3dbl((*w)[i]),b=c3dbl((*x)[i]);
-    W+=a; M+=a*b; aename(nm,i,area);
-    if (area){ const double c=c3dbl((*y)[i]); My+=a*c; snprintf(t,sizeof t,"%s%s: A x and A y",nm,a<0?" (hole: A < 0)":""); aePT(t,"A*x=%s*%s=%s,A*y=%s*%s=%s",g6(a),g6(b),g6(a*b),g6(a),g6(c),g6(a*c)); }
+    Wg=Wg+(*w)[i]; Mg=Mg+(*w)[i]*(*x)[i]; aename(nm,i,area);
+    if (area){ const double c=c3dbl((*y)[i]); Myg=Myg+(*w)[i]*(*y)[i]; snprintf(t,sizeof t,"%s%s: A x and A y",nm,a<0?" (hole: A < 0)":""); aePT(t,"A*x=%s*%s=%s,A*y=%s*%s=%s",g6(a),g6(b),g6(a*b),g6(a),g6(c),g6(a*c)); }
     else { snprintf(t,sizeof t,"%s: moment = weight x arm",nm); aePT(t,"M_%d=%s*%s=%s",i+1,g6(a),g6(b),g6(a*b)); }
   }
+  const double W=c3dbl(c3s(Wg)),M=c3dbl(c3s(Mg)),My=area?c3dbl(c3s(Myg)):0;
   aesum(sb,*w,0); aePT(area?"Total area (holes subtract)":"Total weight","%s=%s=%s",area?"A":"W",sb,g6(W));
   aesum(sb,*w,x); aePT(area?"Sum of A x":"Total moment","%s=%s=%s",area?"M_y":"M",sb,g6(M));
   if (fabs(W)<1e-12) return c3fail("the weights (areas) add up to 0",-1),false;
-  const double cg=M/W;
+  const double cg=c3dbl(Mg/Wg); // (giac: the calculator build's double division gave 6.8e-16)
   aePT(area?"x-bar = sum(A x)/sum(A)":"CG = total moment / total weight","%s=%s/%s=%s",area?"xbar":"CG",g6(M),g6(W),g6(cg));
   phset(txt(area?"A":"W"),aeg(W)); phset(txt(area?"M_y":"M"),aeg(M)); phset(txt(area?"xbar":"CG"),aeg(cg));
   if (area){
     aesum(sb,*w,y); aePT("Sum of A y","M_x=%s=%s",sb,g6(My));
-    aePT("y-bar = sum(A y)/sum(A)","ybar=%s/%s=%s",g6(My),g6(W),g6(My/W));
-    phset(txt("ybar"),aeg(My/W));
+    const double yb=c3dbl(Myg/Wg);
+    aePT("y-bar = sum(A y)/sum(A)","ybar=%s/%s=%s",g6(My),g6(W),g6(yb));
+    phset(txt("ybar"),aeg(yb));
     return true;
   }
   double c=cg,wt=W;
   const vecteur * dw=aelist("dw"),* dx=aelist("dx");
   if (dw && dx){
     if (dw->size()!=dx->size()) return c3fail("one arm for each change",-1),false;
-    double W2=W,M2=M;
+    gen W2g=Wg,M2g=Mg;
     for (size_t i=0;i<dw->size();++i){
       const double a=c3dbl((*dw)[i]),b=c3dbl((*dx)[i]);
       aePT(a>=0?"Change: weight added (+)":"Change: weight removed (-)","dM=%s*%s=%s",g6(a),g6(b),g6(a*b));
-      W2+=a; M2+=a*b;
+      W2g=W2g+(*dw)[i]; M2g=M2g+(*dw)[i]*(*dx)[i];
     }
+    const double W2=c3dbl(c3s(W2g)),M2=c3dbl(c3s(M2g));
     if (W2<=0) return c3fail("more weight removed than there is",-1),false;
     aePT("Revised totals","W_new=%s,M_new=%s",g6(W2),g6(M2));
-    aePT("New CG = new moment / new weight","CG_new=%s/%s=%s",g6(M2),g6(W2),g6(M2/W2));
-    c=M2/W2; wt=W2;
+    c=c3dbl(M2g/W2g); wt=W2;
+    aePT("New CG = new moment / new weight","CG_new=%s/%s=%s",g6(M2),g6(W2),g6(c));
     aePN("The CG moved %s by %s: weight added aft of the CG (or removed ahead of it) moves it aft, and the reverse.",c>cg+1e-9?"AFT":c<cg-1e-9?"FORWARD":"nowhere",g6(fabs(c-cg)));
     phset(txt("W_new"),aeg(W2)); phset(txt("CG_new"),aeg(c));
   }
