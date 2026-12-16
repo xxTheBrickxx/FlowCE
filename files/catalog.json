@@ -1,5 +1,5 @@
 {
- "release": "personal-5",
+ "release": "personal-6",
  "editions": {
   "math": {
    "packs": [
@@ -101,9 +101,26 @@
     }
    },
    "too_big": {}
+  },
+  "aerospace": {
+   "packs": [
+    "aero1"
+   ],
+   "default": "1",
+   "max": 2818045,
+   "builds": {
+    "1": {
+     "file": "FlowCE-Aerospace.b84",
+     "size": 2815847,
+     "sha256": "d376dd47e42a071b75efec41d27f303a45d2eb62b9520010782b652cde10e2e4",
+     "version": "aerospace-1"
+    }
+   },
+   "too_big": {}
   }
  },
  "files": [
+  "FlowCE-Aerospace.b84",
   "FlowCE-Physics-circular.b84",
   "FlowCE-Physics-collisions-circular.b84",
   "FlowCE-Physics-collisions.b84",

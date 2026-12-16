@@ -3,7 +3,7 @@
 // with the packs picked: files/packs.json lists a bundle for each combination that fits) over
 // WebUSB and opens its installer, which then needs one key press on the calculator. Steps and
 // texts: index.html.
-import { Calculator, KEY, LinkError, TI_CE, readBundle, readTIFile, readAppFile } from './dusb.js?v=eeccc3b1ca';
+import { Calculator, KEY, LinkError, TI_CE, readBundle, readTIFile, readAppFile } from './dusb.js?v=43e0d9ca91';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
@@ -25,6 +25,8 @@ const BUILDS = { // (app: its name in the calculator's apps menu)
   khicas: { file: 'KhiCAS-Flow.b84', ver: 'version-khicas.txt', name: 'KhiCAS + Flow', app: 'KhiFlow' },
   // (personal edition) the Physics edition: its own bundle, the same app name (it replaces the Math edition's FlowCE)
   physics: { file: 'FlowCE-Physics.b84', ver: 'version-physics.txt', name: 'FlowCE Physics', app: 'FlowCE' },
+  // (personal edition) the Aerospace Engineering edition: its own bundle, the same app name
+  aerospace: { file: 'FlowCE-Aerospace.b84', ver: 'version-aerospace.txt', name: 'FlowCE Aerospace', app: 'FlowCE' },
 };
 // (personal edition) files/editions.json (tools/personal/site_personalize.py): each edition's title, bundle, app size
 let editions = null;
@@ -36,14 +38,16 @@ let build = 'normal';     // the version picked
 // packs.packs, 1 in ('0011': statistics and differential equations, FlowCE.b84). Without that file
 // (a site from before 3.0), FlowCE.b84 alone and no customizer.
 const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38', // (calc3: the personal edition's unit)
-  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion' }; // (the Physics edition's units: files/physics.json)
+  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion', // (the Physics edition's units: files/physics.json)
+  aero1: 'Unit 1: Aerospace Fundamentals' }; // (the Aerospace edition's units: files/aerospace.json)
 const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3',
-  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion' };
+  collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion', aero1: 'Aerospace Unit 1' };
 // (personal edition) each edition its own catalog: Math's add-ons (files/packs.json), Physics' units (files/physics.json),
 // the same shape. A box ticked stays ticked: a combination with no bundle says why (its measured size, the limit) and
 // offers the bundles that exist instead; nothing is turned off by itself. Install and the download send exactly the
 // combination shown, or nothing.
-const CATALOG = { normal: 'packs.json', physics: 'physics.json' };
+const CATALOG = { normal: 'packs.json', physics: 'physics.json', aerospace: 'aerospace.json' };
+const UNITS_ED = b => b === 'physics' || b === 'aerospace'; // (editions whose boxes are units)
 const cats = {};          // edition: { packs, code, picked }
 const LIMIT = 2818045;
 let packs = null;         // packs.json: { packs: ['series', 'vectors', 'stats', 'diffeq'], default: '0011', max, builds: { code: { file, size } } }
@@ -261,7 +265,7 @@ function showBuild() {
   const bv = buildOf();
   $('btn-install').textContent = 'Install ' + b.name;
   $('version').textContent = (b.name + ' ' + ((bv && bv.version) || versions[build] || '')).trim() +
-    (!pk ? '' : pk.length ? ' with ' + listText(pk.map(p => PACK_SHORT[p])) : build === 'physics' ? ', no units' : ', no add-ons') +
+    (!pk ? '' : pk.length ? ' with ' + listText(pk.map(p => PACK_SHORT[p])) : UNITS_ED(build) ? ', no units' : ', no add-ons') +
     (file ? '' : ' (no bundle for this combination)');
   const dl = $('dl');
   dl.hidden = !file;
@@ -288,7 +292,7 @@ function showEdition(file, pk) {
   const size = bv ? bv.size : packs ? null : ed ? ed.size : null;
   const title = ed ? ed.title : BUILDS[build].name;
   const ver = (bv && bv.version) || versions[build] || (ed && ed.version) || '';
-  const none = build === 'physics' ? ', no units' : ', no add-ons';
+  const none = UNITS_ED(build) ? ', no units' : ', no add-ons';
   box.innerHTML = `<strong>Selected: ${esc(title)}</strong> ${esc(ver)}` +
     (pk ? (pk.length ? ' with ' + esc(listText(pk.map(p => PACK_SHORT[p]))) : none) : '') +
     (size ? ` &middot; app ${(size / 1e6).toFixed(2)} MB (${size.toLocaleString('en-US')} bytes of ${LIMIT.toLocaleString('en-US')})` : '') +
@@ -305,8 +309,8 @@ function showPacks() {
   box.hidden = !packs;
   if (!packs) return;
   const std = code === packs.default, pk = packsOf(code);
-  box.querySelector('.pk-title').textContent = build === 'physics' ? 'Units' : 'Add-ons';
-  if (build === 'physics') box.open = true; // (the Physics edition's units: always in view)
+  box.querySelector('.pk-title').textContent = UNITS_ED(build) ? 'Units' : 'Add-ons';
+  if (UNITS_ED(build)) box.open = true; // (the Physics edition's units: always in view)
   $('pk-state').textContent = std ? 'Standard' : pk.length ? pk.map(p => PACK_SHORT[p]).join(', ') : 'None';
   $('pk-state').classList.toggle('changed', !std);
   box.querySelectorAll('.addon').forEach(t => {
@@ -317,7 +321,7 @@ function showPacks() {
   nb.hidden = !!packs.builds[code];
   if (!packs.builds[code]) {
     const tb = (packs.too_big || {})[code];
-    const what = pk.length ? listText(pk.map(p => PACK_SHORT[p])) : (build === 'physics' ? 'no units' : 'no add-ons');
+    const what = pk.length ? listText(pk.map(p => PACK_SHORT[p])) : (UNITS_ED(build) ? 'no units' : 'no add-ons');
     const why = pk.length === 0 ? 'pick at least one.'
       : tb ? `together they measured ${Number(tb).toLocaleString('en-US')} bytes, over the app's limit of ${LIMIT.toLocaleString('en-US')} (43 flash pages).`
         : `no bundle was built for this combination in this release (each app is limited to ${LIMIT.toLocaleString('en-US')} bytes).`;
@@ -897,7 +901,7 @@ function init() {
   const radios = document.querySelectorAll('input[name="build"]');
   const asked = new URLSearchParams(location.search).get('build');
   const ask2 = new URLSearchParams(location.search).get('edition'); // (personal edition: ?edition=physics, ?edition=math)
-  const want = ask2 === 'physics' ? 'physics' : ask2 === 'math' ? 'normal' : asked === 'python' ? 'khicas' : asked;
+  const want = ask2 === 'physics' ? 'physics' : ask2 === 'aerospace' ? 'aerospace' : ask2 === 'math' ? 'normal' : asked === 'python' ? 'khicas' : asked;
   if (Object.prototype.hasOwnProperty.call(BUILDS, want)) build = want;
   radios.forEach(r => {
     r.checked = r.value === build;
