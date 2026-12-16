@@ -111,9 +111,9 @@
    "builds": {
     "1": {
      "file": "FlowCE-Aerospace.b84",
-     "size": 2815847,
-     "sha256": "5181e7c8fd47a187912be34b6cea4e4d240394fb327945f8ea69755f73957188",
-     "version": "aerospace-2"
+     "size": 2816727,
+     "sha256": "f42912451357355bb47f4cef91ef53bfe961cd2a23c5c5fb3669572ab2ea5849",
+     "version": "aerospace-3"
     }
    },
    "too_big": {}
