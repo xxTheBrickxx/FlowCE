@@ -1,0 +1,126 @@
+// focus_cxidx.h - the Calc 3 extrema unit's question search index (focus_catalog.cc's question mode, FLOWCE_C3X).
+// Each entry: what the result list shows (name, clue: what sets it apart), its words, its phrases, what enter opens
+// (a row id of steps_cx_ids.h, or a list: -1 - its node, steps_cx_nodes.h).
+// Words: lowercase, singular (the query's words are made so: plurals cut, abbreviations spelled out, cx_norm); a word
+// with '!' is specific to this entry (scores twice a plain one). Phrases ('|' between them): question openings, in the
+// same form, stopwords kept ("subject to"): a phrase in the query scores most, its beginning while typing half.
+#ifndef FOCUS_CXIDX_H
+#define FOCUS_CXIDX_H
+#include "steps_cx_ids.h"
+#include "steps_cx_nodes.h"
+struct cx_entry { const char * name, * clue, * words, * phrases; short target; };
+#define L_(n) (short)(-1 - (n))
+static const cx_entry CXI[] = {
+  // Lagrange multipliers
+  {"Lagrange: one constraint", "max/min of f(x,y) or f(x,y,z) subject to g = c",
+   "lagrange! multiplier! lambda! constraint! subject! constrained! maximum minimum value extreme maximize minimize function curve surface",
+   "subject to|maximum and minimum value of f subject|maximum and minimum value|minimum and maximum value|max and min|lagrange multiplier|with the constraint|on the curve|on the ellipse|on the circle", CX_LAG},
+  {"Lagrange: two constraints", "f subject to g = c AND h = k (a curve in space)",
+   "two! both! intersection! constraint! lagrange multiplier lambda mu subject",
+   "two constraint|subject to both|and the plane|intersection of", CX_LAG2},
+  {"Closest / farthest point", "point of a plane, curve or surface nearest a point",
+   "closest! nearest! farthest! furthest! distance plane surface curve origin minimize",
+   "find the point on the plane closest to|point on the plane closest|point on the plane|closest to|nearest to|farthest from|closest point|point on the surface|point on the curve", CX_DIST},
+  {"Lagrange multipliers (list)", "every Lagrange tool and example",
+   "lagrange! multiplier! lambda! constraint", "lagrange multiplier", L_(XN_LAG)},
+  {"Maximize f given a constraint", "e.g. xyz given x+y+z = c: f, g, Lagrange",
+   "xyz! product! given! sum! maximize minimize objective optimize",
+   "maximize xyz given x y z|maximize xyz|maximize the product|given x y z|given that|whose sum is", CX_OGEN},
+  {"Check candidates", "f at points you found by hand: max, min",
+   "check! candidate! verify! compare! point value", "check candidate|my point", CX_CHK},
+  {"Lagrange: example xy on a circle", "f = xy on x^2 + y^2 = 1: four points",
+   "example! lagrange circle xy", "example", CX_LEX1},
+  {"Lagrange: singular constraint", "grad g = 0 on the curve: y^2 = x^3",
+   "singular! cusp! gradient zero lagrange fail", "grad g 0|gradient is zero", CX_LEX4},
+  // least squares
+  {"Least squares line y = a + bx", "from a table of points: sums, normal equations",
+   "least! square! regression! fit! best! line! data point through table residual sse",
+   "least square line through these point|least square line|least square|line of best fit|best fit|regression line|fit a line", CX_LSQ1},
+  {"Least squares through origin", "y = bx: one coefficient",
+   "origin! through least square line fit", "through the origin|y bx", CX_LSQ0},
+  {"Least squares plane", "z = a + bx + cy from (x,y,z) points",
+   "plane! least square fit regression three", "least square plane|plane of best fit|z a bx cy", CX_LSQ2},
+  {"Normal equations (formula)", "S(a,b), its partials, the two equations",
+   "normal! equation! formula sum derivation", "normal equation", CX_SFOR},
+  {"Least squares (list)", "line, origin, plane, formula, examples",
+   "least! square! regression", "least square", L_(XN_LSQ)},
+  // absolute extrema
+  {"Absolute extrema (list)", "closed region: interior, edges, corners",
+   "absolute! global! closed! region! bounded! maximum minimum extreme",
+   "maximum and minimum|absolute maximum and minimum|absolute maximum|absolute minimum|absolute extreme|on the closed region|closed and bounded|closed region|absolute max and min on the closed region", L_(XN_ABS)},
+  {"Absolute extrema: checklist", "how to set it up: interior, edges, corners, table",
+   "absolute! checklist! recognize how region closed", "how do i|absolute extreme", CX_AREC},
+  {"Absolute extrema: triangle", "region with 3 vertices: interior, 3 edges, corners",
+   "triangle! triangular! vertex inside region absolute extreme maximum minimum",
+   "on and inside the triangle|on and inside|inside the triangle|triangular region|find the extreme on and inside the triangle", CX_ATRI},
+  {"Absolute extrema: rectangle", "a <= x <= b, c <= y <= d",
+   "rectangle! square! rectangular! interval region absolute", "rectangular region|on the rectangle|on the square", CX_ARECT},
+  {"Absolute extrema: polygon", "region from its vertices (convex)",
+   "polygon! quadrilateral! vertex region absolute", "polygon|with vertices", CX_APOLY},
+  {"Absolute extrema: disk", "x^2 + y^2 <= r^2: interior, the circle by Lagrange",
+   "disk! disc! circle! circular! inside region absolute", "inside the circle|on the disk|x 2 y 2|circular region", CX_ADISK},
+  {"Absolute extrema: your boundary", "edges you parameterize: x(t), y(t)",
+   "parameterize! parametrize! boundary! edge piece curve", "boundary curve|parameterize", CX_APAR},
+  {"Open or unbounded region", "why a max may not exist (no closed region)",
+   "open! unbounded! exist! theorem extreme value", "does a maximum exist|extreme value theorem|open region|unbounded", CX_AOPEN},
+  // second partial test
+  {"2nd partial test: all points", "find the critical points, then D at each",
+   "second! derivative test! classify! local! saddle! relative! maximum minimum critical point hessian",
+   "local maximum and minimum|maximum and minimum|use the second derivative test|second derivative test|second partial test|classify each critical point|classify the critical point|local maximum|local minimum|saddle point|relative extreme|local extreme", CX_D2ALL},
+  {"2nd partial test: one point", "D, f_xx at a given point (checked first)",
+   "given! at! one point second derivative test classify", "at the point|at the critical point|is the point", CX_D2P},
+  {"D = 0: inconclusive", "paths, sign of f - f(a,b): decide by hand",
+   "inconclusive! zero! fail second derivative test path", "d 0|test fail|inconclusive", CX_D0},
+  {"D = fxx fyy - fxy^2 (formula)", "the four rules",
+   "formula! discriminant! hessian determinant second partial", "the four rule|discriminant", CX_DFOR},
+  {"Local extrema (list)", "test, D = 0, five examples",
+   "local! relative! second partial", "local extreme", L_(XN_LOC)},
+  // optimization
+  {"Box: largest volume", "closed box, given surface area: x, y, z",
+   "dimension! box! largest! volume! closed maximum material surface area",
+   "find the dimension of the box with largest volume|dimension of the box|largest volume|maximum volume|box with largest volume|rectangular box", CX_OCLOSED},
+  {"Open box: least material", "volume given, minimize the surface (no top)",
+   "open! top! least! material! minimum surface area box volume", "open top|least material|minimum surface area|smallest surface", CX_OOPEN},
+  {"Open box: largest volume", "material given, no top",
+   "open! top box largest volume material", "open top box|open box largest volume", CX_OOPENS},
+  {"Box from a sheet (cut corners)", "cut squares x from an L x W sheet, fold up",
+   "sheet! cut! corner! cardboard! fold! square box volume", "cut square|cut from each corner|from a sheet|square sheet|piece of cardboard", CX_OBOX},
+  {"Optimize f subject to g", "any objective and constraint: Lagrange",
+   "optimize! objective! constraint maximize minimize", "optimize|minimize the cost", CX_OGEN},
+  {"One variable on [a, b]", "after substitution: f(x) on an interval",
+   "one! variable! interval! single endpoint", "one variable|on the interval", CX_O1},
+  {"Optimization: word problem", "build the objective and constraint from the words",
+   "model! word! problem! setup! optimization! recognize maximum! minimum!", "word problem|set up|how do i set up", CX_OREC},
+  {"Optimization (list)", "box, closed, open, generic, one variable",
+   "optimization! optimize! applied", "optimization", L_(XN_OPT)},
+  // critical points
+  {"Critical points: f_x = f_y = 0", "solve both partials, every case",
+   "critical! stationary! point all partial zero solve",
+   "find all critical point of|find all critical point|all critical point|critical point of|critical point|stationary point|fx fy 0|f x f y 0", CX_CRIT},
+  {"Where derivatives fail", "partial does not exist: |x|, roots, corners",
+   "exist! fail! undefined! nondifferentiable! differentiable! corner! cusp! absolute! root! sqrt! critical point partial",
+   "find a critical point where a partial derivative does not exist|partial derivative does not exist|does not exist|not differentiable|where a partial|absolute value", CX_FAIL},
+  {"Critical points: both routes", "stationary and nonsmooth, then classify",
+   "both! route! every critical point classify", "both route|all critical point and classify", CX_CRITC},
+  {"Critical points (list)", "two routes, examples",
+   "critical! stationary", "critical point list", L_(XN_CRIT)},
+  // geometry
+  {"Point to a line (3D)", "line through A, direction u: distance, foot",
+   "line! direction! foot! distance point perpendicular space",
+   "find the distance from a point to a line|distance from a point to a line|point to a line|distance to the line|distance from the point to the line", CX_GLINE3},
+  {"Point to a line (2D)", "ax + by = c: |ax0 + by0 - c| / sqrt(a^2 + b^2)",
+   "line! 2d! plane distance point", "point to a line|distance to the line", CX_GLINE2},
+  {"Point to a plane", "|ax0 + by0 + cz0 - d| / |n|, the foot",
+   "plane! normal! distance point", "point to a plane|distance from a point to a plane|distance to the plane", CX_GPLANE},
+  {"Distance between two points", "squared distance first",
+   "two! between! distance point", "between two point|distance between", CX_GPTS},
+  {"Projection of a vector", "proj_b a = (a.b / b.b) b",
+   "projection! project! component! vector onto", "projection of|project onto|onto", CX_GPROJ},
+  {"Bonus geometry (list)", "distance, projection, into Lagrange",
+   "geometry! bonus! distance", "bonus", L_(XN_GEO)},
+  // practice
+  {"Practice run (9 problems)", "the quiz in order: hints, worked solutions",
+   "practice! quiz! test! review! problem hint", "practice|practice run", L_(XN_PRAC)},
+};
+#undef L_
+#endif

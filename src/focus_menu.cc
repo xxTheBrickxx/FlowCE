@@ -184,7 +184,89 @@ static const short C3T[][C3W] = { {ND_HOME}, {ND_LD}, {ND_ATM}, {ND_WB}, {ND_CG}
 #undef N
 #define C3NN ((int)(sizeof(C3T) / sizeof(C3T[0])))
 #endif
-#if defined FLOWCE_PHYS && !defined FLOWCE_AERO
+#ifdef FLOWCE_C3X
+// Calc 3: Extrema & Optimization (open at launch; more > Extrema): lists in a tree, as the Aerospace guide's. Each node's
+// rows (I: a row of steps_cx_rows.inc by its id; N: a list by its node; Q: the question search) give its menu and C3T.
+// Every topic: Recognize it, Formula, the solvers, worked examples (pages: their steps at once). 0 or a letter in any of
+// these lists opens the search (focus_catalog.cc's question mode); a form opened from it goes back to it, query kept
+#include "steps_cx_ids.h"
+#include "steps_cx_nodes.h"
+#define I(id, pv, label) X(id, pv, label)
+#define N(n, pv, label) X(-1 - (n), pv, label)
+#define ND_HOME X(CX_QCODE, "?", "Search a question") N(XN_LAG, "lambda", "Lagrange multipliers (2 Qs)") \
+  N(XN_LSQ, "a+bx", "Least squares (1 Q)") N(XN_ABS, "max", "Absolute extrema (1 Q)") \
+  N(XN_LOC, "D", "Local extrema: 2nd partials (1)") N(XN_OPT, "V", "Optimization (1 Q)") \
+  N(XN_CRIT, "f'=0", "Critical points (2 Qs)") N(XN_GEO, "d", "Bonus geometry (bonus)") \
+  N(XN_PRAC, "Q1-9", "Practice run: 9 problems") N(XN_TOOLS, "f'", "Math tools")
+#define ND_LAG I(CX_LREC, "?", "Recognize it") I(CX_LFOR, "=", "Formula: grad f = lambda grad g") \
+  I(CX_LAG, "g", "Solve: one constraint (2 or 3 var)") I(CX_LAG2, "g,h", "Solve: two constraints") \
+  I(CX_DIST, "d", "Closest / farthest point") I(CX_CHK, "pts", "Check candidates (by hand)") \
+  I(CX_LEX1, "ex", "Example: xy on a circle") I(CX_LEX2, "ex", "Example: closest on a plane") \
+  I(CX_LEX3, "ex", "Example: the x = 0 branch") I(CX_LEX4, "ex", "Example: singular constraint") \
+  I(CX_LEX5, "ex", "Example: x + 2y on a circle")
+#define ND_LSQ I(CX_SREC, "?", "Recognize it") I(CX_SFOR, "=", "Formula: normal equations") \
+  I(CX_LSQ1, "a+bx", "Solve: line y = a + bx") I(CX_LSQ0, "bx", "Solve: through the origin") \
+  I(CX_LSQ2, "z", "Solve: plane z = a + bx + cy") I(CX_SEX1, "ex", "Example: (0,1),(1,2),(2,2)") \
+  I(CX_SEX2, "ex", "Example: identical x values")
+#define ND_ABS I(CX_AREC, "?", "Recognize it (checklist)") I(CX_AFOR, "=", "Formula: interior, edges") \
+  I(CX_ATRI, "3pts", "Solve: triangle") I(CX_ARECT, "[a,b]", "Solve: rectangle") \
+  I(CX_APOLY, "poly", "Solve: polygon (vertices)") I(CX_ADISK, "r", "Solve: disk") \
+  I(CX_APAR, "x(t)", "Solve: your boundary pieces") I(CX_ACAND, "pts", "Compare your candidates") \
+  I(CX_AEX1, "ex", "Example: triangle, x^2+y^2") I(CX_AEX2, "ex", "Example: an edge point wins") \
+  I(CX_AEX3, "ex", "Example: xy on the disk") I(CX_AOPEN, "!", "Open or unbounded region")
+#define ND_LOC I(CX_DREC, "?", "Recognize it") I(CX_DFOR, "=", "Formula: D = fxx fyy - fxy^2") \
+  I(CX_D2ALL, "f", "Solve: find and classify all") I(CX_D2P, "(a,b)", "Solve: test one point") \
+  I(CX_D0, "D=0", "D = 0: reason it out") I(CX_DEX1, "ex", "Example: x^2+y^2 (min)") \
+  I(CX_DEX2, "ex", "Example: -x^2-y^2 (max)") I(CX_DEX3, "ex", "Example: x^2-y^2 (saddle)") \
+  I(CX_DEX4, "ex", "Example: x^4+y^4 (D=0, min)") I(CX_DEX5, "ex", "Example: x^4-y^4 (D=0, saddle)")
+#define ND_OPT I(CX_OREC, "?", "Recognize it: model steps") I(CX_OFOR, "=", "Formula: templates") \
+  I(CX_OBOX, "cut", "Box from a sheet (cut x)") I(CX_OCLOSED, "S", "Closed box: max volume") \
+  I(CX_OOPEN, "V", "Open box: least material") I(CX_OOPENS, "S", "Open box: max volume") \
+  I(CX_OGEN, "f,g", "Generic: f subject to g") I(CX_O1, "x", "One variable on [a, b]") \
+  I(CX_OEX1, "ex", "Example: 12 x 12 sheet")
+#define ND_CRIT I(CX_CREC, "?", "Recognize it") I(CX_CFOR, "=", "Formula: two routes") \
+  I(CX_CRIT, "f'=0", "Solve: f_x = f_y = 0") I(CX_FAIL, "|x|", "Check where derivatives fail") \
+  I(CX_CRITF, "f", "Both routes, with f values") I(CX_CRITC, "D", "Both routes, then classify") \
+  I(CX_CEX1, "ex", "Example: x^3-3x+y^3-3y") I(CX_CEX2, "ex", "Example: |x| + y^2") \
+  I(CX_CEX3, "ex", "Example: a cone")
+#define ND_GEO I(CX_GREC, "?", "Recognize it") I(CX_GEQ, "=", "Formulas: distance, projection") \
+  I(CX_GPTS, "PQ", "Distance between two points") I(CX_GPLANE, "pl", "Point to a plane") \
+  I(CX_GLINE2, "ax+by", "Point to a line (2D)") I(CX_GLINE3, "A+tu", "Point to a line (3D)") \
+  I(CX_GPROJ, "proj", "Projection of a vector") I(CX_DIST, "lambda", "Closest point by Lagrange")
+#define ND_PRAC N(XN_Q1, "1", "Q1 Lagrange: x+2y on a circle") N(XN_Q2, "2", "Q2 Lagrange: closest on plane") \
+  N(XN_Q3, "3", "Q3 Least squares line") N(XN_Q4, "4", "Q4 Absolute extrema") N(XN_Q5, "5", "Q5 2nd partial test") \
+  N(XN_Q6, "6", "Q6 Optimization: open box") N(XN_Q7, "7", "Q7 Critical points") N(XN_Q8, "8", "Q8 Where f' fails") \
+  N(XN_Q9, "9", "Q9 Bonus: point to a line")
+#define ND_Q(k) I(CX_Q##k, "?", "The problem") I(CX_Q##k##H1, "1", "Hint 1") I(CX_Q##k##H2, "2", "Hint 2") \
+  I(CX_Q##k##S, "=", "Worked solution")
+#define R_(pv, label) {0, 0, pv, label, 0, 0}
+#define X(r, pv, label) R_(pv, label),
+static const fm_item x0[] = { ND_HOME }; static const fm_item x1[] = { ND_LAG }; static const fm_item x2[] = { ND_LSQ };
+static const fm_item x3[] = { ND_ABS }; static const fm_item x4[] = { ND_LOC }; static const fm_item x5[] = { ND_OPT };
+static const fm_item x6[] = { ND_CRIT }; static const fm_item x7[] = { ND_GEO }; static const fm_item x8[] = { ND_PRAC };
+static const fm_item xq1[] = { ND_Q(1) }; static const fm_item xq2[] = { ND_Q(2) }; static const fm_item xq3[] = { ND_Q(3) };
+static const fm_item xq4[] = { ND_Q(4) }; static const fm_item xq5[] = { ND_Q(5) }; static const fm_item xq6[] = { ND_Q(6) };
+static const fm_item xq7[] = { ND_Q(7) }; static const fm_item xq8[] = { ND_Q(8) }; static const fm_item xq9[] = { ND_Q(9) };
+#undef X
+#undef R_
+static const fm_item c3nT[] = { // the math tools: templates for the edit line
+  {"diff(,x)", 3, 0, "Partial derivative d/dx", 0, 0}, {"diff(,y)", 3, 0, "Partial derivative d/dy", 0, 0},
+  {"solve([,],[x,y])", 9, 0, "Solve two equations", 0, 0}, {"factor()", 1, 0, "Factor", 0, 0},
+  {"hessian(,[x,y])", 9, 0, "Hessian matrix", 0, 0}, {"grad(,[x,y,z])", 11, 0, "Gradient", 0, 0},
+  {"sqrt(()^2+()^2+()^2)", 15, 0, "Length of a vector", 0, 0}, {"evalf()", 1, 0, "Decimal value", 0, 0},
+  {"subst(,x=)", 3, 0, "Substitute a value", 0, 0}, {0, 0, "y=", "Graph (y in x)", 0, FA_GRAPH} };
+#define C3W 14
+#define X(r, pv, label) (short)(r),
+static const short C3T[][C3W] = { {ND_HOME}, {ND_LAG}, {ND_LSQ}, {ND_ABS}, {ND_LOC}, {ND_OPT}, {ND_CRIT}, {ND_GEO},
+  {ND_PRAC}, {ND_Q(1)}, {ND_Q(2)}, {ND_Q(3)}, {ND_Q(4)}, {ND_Q(5)}, {ND_Q(6)}, {ND_Q(7)}, {ND_Q(8)}, {ND_Q(9)},
+  {0, 0, 0, 0, 0, 0, 0, 0, 0, 0} };
+#undef X
+#undef I
+#undef N
+#define C3NN ((int)(sizeof(C3T) / sizeof(C3T[0])))
+static_assert(C3NN == XN_TOOLS + 1, "C3T: one row per node of steps_cx_nodes.h");
+#endif
+#if defined FLOWCE_PHYS && !defined FLOWCE_AERO && !defined FLOWCE_C3X
 // the Physics edition (AP Physics C: Mechanics; more > Physics, open at launch): the guide's lists in a tree (C3N,
 // node 0 the Physics list), as the Calc 3 unit's. A row: a problem's form (>= 0: steps_ph.inc's PH[] row, 0-based,
 // AF_C3 + it; a row with no fields is a page: its steps open at once), a list (-1 - its node), a concept card
@@ -392,7 +474,9 @@ static const fm_item m_more[] = {
   {0, 0, 0, "Calc 3", "Sets 32-38", FA_C3}, // (the personal edition's unit)
 #endif
 #ifdef FLOWCE_PHYS
-#ifdef FLOWCE_AERO
+#if defined FLOWCE_C3X
+  {0, 0, 0, "Extrema", "quiz guide, search", FA_C3}, // (Calc 3: Extrema & Optimization)
+#elif defined FLOWCE_AERO
   {0, 0, 0, "Aerospace", "solvers, VOR, W&B", FA_C3}, // (the Aerospace edition's guide)
 #else
   {0, 0, 0, "Physics", "collisions, math tools", FA_C3}, // (the Physics edition's guide)
@@ -452,7 +536,14 @@ static const fm_menu C3N[] = { {0, 1, N(a0), a0}, {0, 1, N(a1), a1}, {0, 1, N(a2
   {0, 1, N(a5), a5}, {0, 1, N(a6), a6}, {0, 1, N(a7), a7}, {0, 1, N(c3nT), c3nT} };
 static_assert(sizeof(C3N) / sizeof(C3N[0]) == sizeof(C3T) / sizeof(C3T[0]), "C3N and C3T: one row per list");
 #endif
-#if defined FLOWCE_PHYS && !defined FLOWCE_AERO
+#ifdef FLOWCE_C3X
+#define L_(a) {0, 1, N(a), a}
+static const fm_menu C3N[] = { L_(x0), L_(x1), L_(x2), L_(x3), L_(x4), L_(x5), L_(x6), L_(x7), L_(x8), L_(xq1), L_(xq2),
+  L_(xq3), L_(xq4), L_(xq5), L_(xq6), L_(xq7), L_(xq8), L_(xq9), L_(c3nT) };
+#undef L_
+static_assert(sizeof(C3N) / sizeof(C3N[0]) == sizeof(C3T) / sizeof(C3T[0]), "C3N and C3T: one row per list");
+#endif
+#if defined FLOWCE_PHYS && !defined FLOWCE_AERO && !defined FLOWCE_C3X
 #define L_(a) {0, 1, N(a), a}
 static const fm_menu C3N[] = { L_(c3n0),
 #ifdef FLOWCE_PH_MOM
@@ -729,8 +820,14 @@ static __attribute__((noinline)) void paint_item(const fm_menu & m, int k, int s
     } else if (it.pv) ui_draw_text(&ui_mu20, it.pv, -1, x + nw, b, ri, 0);
   } else { // a list: each row on its tile, as the grids' items; a formula's label at the right, gray
     ui_rrect(1, x + 1, y + 1, w - 2, h - 2, 6, bg, UC_CARD);
+#ifdef FLOWCE_C3X
+    const int kd = &m == C3N ? k - 1 : k; // (the quiz's home list: its search is 0, its topics 1-9, as their keys)
+    if (kd < 9) {
+      const char num[2] = {(char)(kd < 0 ? '0' : '1' + kd), 0};
+#else
     if (k < 9) { // a keycap: its digit's ink centered in the frame (from the advance, the 1 sat right)
       const char num[2] = {(char)('1' + k), 0};
+#endif
       const int fx = x + 9, fy = y + h / 2 - 7;
       ui_rframe(1, fx, fy, 13, 13, 3, sub, bg);
       if (const ui_glyph * g = ui_glyph_of(&ui_tb9, (unsigned char)num[0]))
@@ -930,6 +1027,13 @@ static int run_keys(const fm_menu & m, int sel, int (*fk)(int)) {
       if (kk == KEY_CTRL_UP) ns = sel > 0 ? sel - 1 : n - 1;
       if (kk == KEY_CTRL_DOWN) ns = sel < n - 1 ? sel + 1 : 0;
     }
+#ifdef FLOWCE_C3X
+    if (&m >= C3N && &m < C3N + C3NN) { // (the quiz guide's lists) 0 or a letter: the question search; the home list's
+      if (k == KEY_CHAR_0) return CX_QKEY; // digits are its topics' numbers (its row 0 is the search)
+      if ((k >= 'a' && k <= 'z') || (k >= 'A' && k <= 'Z')) return CX_QKEY + (k | 32);
+      if (&m == C3N && k >= KEY_CHAR_1 && k <= KEY_CHAR_9 && k - KEY_CHAR_0 < n) return k - KEY_CHAR_0;
+    }
+#endif
     if (k >= KEY_CHAR_1 && k <= KEY_CHAR_9 && k < KEY_CHAR_1 + n) return k - KEY_CHAR_1; // not = < > (past 9)
     if (k == KEY_CHAR_0 && m.wide) return n - 1; // (the bar: the steps build's Applications)
     if (k == KEY_CHAR_0 && (IN == 2 || m.grid) && n >= 10) return 9; // (0 is the tenth, as on the OS: the math card's log base)
@@ -2478,6 +2582,11 @@ int focus_popover(int key, const char ** text, int * back) {
   static signed char c3up[C3NN], c3d, ph_node = -1; // (the lists opened on the way, kept: Physics opens again on the last one)
   if (focus_guide_start) { focus_guide_start = 0; sub = &C3N[0]; c3d = 0; } // (at launch: the Physics guide)
 #endif
+#ifdef FLOWCE_C3X
+  static char cx_q[80]; // (the question search's query: kept while the app runs)
+  static signed char cx_from; // (the list was opened by the search: a form cancelled, a page read: the search again)
+  signed char cx_pick = -1, cx_back = 0; // (a row the search chose, opened at once; the search again)
+#endif
   for (;;) {
     const fm_menu & m = sub ? *sub : MENUS[id];
     const int ss = sub_slot(sub), sel = sub ? (sub_last[ss] < m.n ? sub_last[ss] : 0) : pop_last[id] < m.n ? pop_last[id] : 0;
@@ -2485,7 +2594,33 @@ int focus_popover(int key, const char ** text, int * back) {
     if (ss >= 3) prepare(m); else prepare_kept(m, sub ? 6 + ss : id); // (the Calc 3 lists: not kept)
     open_card(m, id, 0, sel);
     cur = id;
+#ifdef FLOWCE_C3X
+    int r = cx_pick >= 0 ? cx_pick : cx_back ? CX_QKEY : run_keys(m, sel, fk_pop), res = FA_NONE;
+    if (cx_pick >= 0) cx_pick = -1;
+    else if (ss >= 3 && r >= CX_QKEY) { // the question search (0, a letter, or back from what it opened)
+      if (r > CX_QKEY) { cx_q[0] = (char)(r - CX_QKEY); cx_q[1] = 0; } // (a letter: a new query)
+      cx_back = 0;
+      cx_from = 0;
+      close_card(0, 0);
+      const int t = focus_qsearch(cx_q, sizeof cx_q);
+      focus_repaint(ST, SBOT);
+      if (t == CX_NONE) continue; // (cancelled: the list again)
+      int nd = t < 0 ? -1 - t : 1, rr = 0; // a list, or a row: the first list that has it, as if picked there
+      if (t >= 0)
+        for (; nd < C3NN; ++nd) {
+          for (rr = 0; rr < C3N[nd].n && C3T[nd][rr] != t; ++rr) {}
+          if (rr < C3N[nd].n) break;
+        }
+      if (nd >= C3NN) continue;
+      if (c3d < C3NN) c3up[c3d++] = (signed char)(ss - 3);
+      sub = &C3N[nd];
+      if (t >= 0) { sub_last[3 + nd] = (signed char)rr; cx_pick = (signed char)rr; cx_from = 1; }
+      continue;
+    }
+    else if (ss >= 3 && r >= 0 && C3T[ss - 3][r] == CX_QCODE) { cx_back = 1; continue; } // (its row in the home list)
+#else
     int r = run_keys(m, sel, fk_pop), res = FA_NONE;
+#endif
     if (r >= 0) {
       if (sub) sub_last[ss] = (signed char)r; else pop_last[id] = (signed char)r;
       const fm_item & it = m.items[r];
@@ -2544,6 +2679,9 @@ int focus_popover(int key, const char ** text, int * back) {
         close_card(0, 0);
         focus_steps(call, 0);
         focus_repaint(ST, SBOT);
+#ifdef FLOWCE_C3X
+        if (cx_from) cx_back = 1; // (opened from the search: back to it, the query kept)
+#endif
         continue;
       }
     }
@@ -2564,6 +2702,9 @@ int focus_popover(int key, const char ** text, int * back) {
       const int fy = py;
       geometry(id, *sub);
       if (py > fy) focus_repaint(fy - 2, py);
+#ifdef FLOWCE_C3X
+      if (ss >= 3 && cx_from) cx_back = 1; // (a form opened from the search, cancelled: back to it, the query kept)
+#endif
       continue;
     }
     if ((res == FA_APPS || res == FA_VEC || res == FA_VAPPS || res == FA_C3) && !af_nest) { // the applications' card in its place, the scene still dimmed: only the

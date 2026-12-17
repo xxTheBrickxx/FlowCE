@@ -22,8 +22,13 @@
 // 63 a row, 64 footer, 65 tabs, 66 updating; 0 waiting for a key
 extern "C" volatile unsigned char focus_phase;
 
+#ifdef FLOWCE_C3X
+#define CAT_QMAX 79 // (the question search: whole question openings)
+#else
+#define CAT_QMAX 15
+#endif
 enum { ST = FOCUS_SB, SBOT = UI_H - FOCUS_MB, CY = ST + 2, CH = 22, LT = ST + 27, RH = 19, ROWS = ST > 16 ? 6 : 7, LB = LT + ROWS * RH,
-       FL = LB + 2, SY = FL + 13, EY = SY + 3, EH = SBOT - EY, DX = 104, QMAX = 15, SEL = 0x4000 };
+       FL = LB + 2, SY = FL + 13, EY = SY + 3, EH = SBOT - EY, DX = 104, QMAX = CAT_QMAX, SEL = 0x4000 };
 
 // the search, on the heap while it is open (KhiCAS's static data is nearly full)
 struct cat_state {
@@ -41,6 +46,12 @@ struct cat_state {
   short shown[ROWS];
 };
 static cat_state * S;
+#ifdef FLOWCE_C3X
+// the question search (Calc 3: Extrema & Optimization, focus_qsearch): the same screen over CXI (focus_cxidx.h), each
+// entry a workflow or a list with its clue, ranked by cx_score (focus_cxq.inc) as the query is typed
+#include "focus_cxq.inc"
+static int qmode, qdirty; // (qdirty: the ranking is out of date: a key came while it ran, it runs again when none waits)
+#endif
 
 static const char * const TABS[5] = {"all", "algebra", "calculus", "trig", "numbers"};
 #ifdef FLOWCE_KHICAS
@@ -239,6 +250,30 @@ static int classify(const catalogFunc * c) {
 static void filter(int narrow) {
   cat_state & s = *S;
   focus_phase = 60;
+#ifdef FLOWCE_C3X
+  if (qmode) { // ranked: the best first, those within 40% of it; no query: every entry, in order
+    char n[CXQ];
+    int part, best = 0;
+    cx_norm(s.q, n, &part);
+    for (int i = 0; i < s.nc; ++i) {
+      if ((i & 3) == 3 && key_waiting()) { qdirty = 1; return; } // (typing goes on: the keys first, the list after)
+      const int v = n[0] ? cx_score(CXI[i], n, part) : 1;
+      s.cls[i] = (unsigned char)v;
+      if (v > best) best = v;
+    }
+    s.ni = 0;
+    for (int i = 0; i < s.nc; ++i) {
+      if (!s.cls[i] || s.cls[i] * 5 < best * 2) continue;
+      int j = s.ni++;
+      while (j && s.cls[s.idx[j - 1]] < s.cls[i]) { s.idx[j] = s.idx[j - 1]; --j; }
+      s.idx[j] = (short)i;
+    }
+    s.sel = s.top = 0;
+    s.stop = -100;
+    qdirty = 0;
+    return;
+  }
+#endif
   if (narrow)
     for (int j = 0; j < s.ni; ++j) s.cls[s.idx[j]] = (unsigned char)classify(s.C + s.idx[j]);
   else {
@@ -288,6 +323,9 @@ void focus_entry_help(int e, char * desc, int dsize, char * ex, int esize) {
 static void example() {
   cat_state & s = *S;
   s.exlv = -1;
+#ifdef FLOWCE_C3X
+  if (qmode) return;
+#endif
   if (!s.ni) return;
   int k = example_text(s.C[s.idx[s.sel]], s.ex, sizeof(s.ex));
   if (!k) return;
@@ -325,14 +363,24 @@ static void field_text() { // the query and caret (or the placeholder), the coun
   cat_state & s = *S;
   ui_fill(30, CY + 1, 275, CH - 2, col(UC_CARD));
   int x = 32, base = CY + 15;
+#ifdef FLOWCE_C3X
+  const char * qs = s.q; // (a long question: its end)
+  if (qmode) while (*qs && ui_text_width(&ui_tb12, qs, -1) > 205) ++qs;
+  if (s.ql) x += ui_draw_text(&ui_tb12, qs, -1, x, base, ramp(UC_INK, UC_CARD), 0) + 1;
+  else ui_draw_text(&ui_tr12, qmode ? "Type a question's first words" : "Search commands", -1, x + 1, base, ramp(UC_SUB, UC_CARD), 0);
+#else
   if (s.ql) x += ui_draw_text(&ui_tb12, s.q, -1, x, base, ramp(UC_INK, UC_CARD), 0) + 1;
   else ui_draw_text(&ui_tr12, "Search commands", -1, x + 1, base, ramp(UC_SUB, UC_CARD), 0);
+#endif
   ui_fill(x, CY + 5, 2, CH - 9, col(UC_ACC));
   char m[20], d[8];
   int k = 0, j = 0, n = s.ni;
   do d[k++] = (char)('0' + n % 10); while (n /= 10);
   while (k) m[j++] = d[--k];
   strcpy(m + j, s.ni == 1 ? " match" : " matches");
+#ifdef FLOWCE_C3X
+  if (qmode && !s.ql) strcpy(m, "all topics");
+#endif
   ui_draw_text(&ui_tr10, m, -1, 304 - ui_text_width(&ui_tr10, m, -1), base, ramp(UC_SUB, UC_CARD), 0);
 }
 
@@ -340,6 +388,16 @@ static void row_draw(int r) { // row r of the view: the name in bold, the descri
   cat_state & s = *S;
   int i = s.top + r;
   if (i >= s.ni) return;
+#ifdef FLOWCE_C3X
+  if (qmode) { // the workflow in bold, its clue
+    const cx_entry & e = CXI[s.idx[i]];
+    const int y = LT + r * RH, on = i == s.sel, bg = on ? UC_ACC : UC_BG;
+    if (on) ui_rrect(0, 6, y, 306, RH, 5, UC_ACC, UC_BG);
+    const int w = text_cut(&ui_tb12, e.name, -1, 13, y + 14, 230, ramp(on ? UC_ONACC : UC_INK, bg)), dx = 13 + w + 8;
+    if (dx < 290) text_cut(&ui_tr10, e.clue, -1, dx, y + 14, 306 - dx, ramp(on ? UC_ONACC : UC_SUB, bg));
+    return;
+  }
+#endif
   const catalogFunc & c = s.C[s.idx[i]];
   int y = LT + r * RH, on = i == s.sel, bg = on ? UC_ACC : UC_BG;
   if (on) ui_rrect(0, 6, y, 306, RH, 5, UC_ACC, UC_BG);
@@ -352,6 +410,28 @@ static void footer_draw() { // the selected entry: signature, "enter insert", ex
   cat_state & s = *S;
   ui_fill(8, FL, 304, 1, col(UC_LINE));
   if (!s.ni) return;
+#ifdef FLOWCE_C3X
+  if (qmode) { // the workflow, "enter open", its clue on two lines
+    const cx_entry & e = CXI[s.idx[s.sel]];
+    const int hw = ui_text_width(&ui_tb9, "enter  open", -1);
+    ui_draw_text(&ui_tb9, "enter  open", -1, 308 - hw, SY, ramp(UC_SUB, UC_BG), 0);
+    text_cut(&ui_tb10, e.name, -1, 12, SY, 296 - hw - 10, ramp(UC_INK, UC_BG));
+    const char * p = e.clue;
+    for (int ln = 0; ln < 2 && *p; ++ln) {
+      int n = (int)strlen(p);
+      if (ln == 0 && ui_text_width(&ui_tr10, p, n) > 296) { // the words that fit
+        int k = 0;
+        for (int j = 1; j <= n; ++j)
+          if ((p[j] == ' ' || !p[j]) && ui_text_width(&ui_tr10, p, j) <= 296) k = j;
+        if (k) n = k;
+      }
+      text_cut(&ui_tr10, p, n, 12, EY + 13 + 14 * ln, 296, ramp(UC_SUB, UC_BG));
+      p += n;
+      while (*p == ' ') ++p;
+    }
+    return;
+  }
+#endif
   const catalogFunc & c = s.C[s.idx[s.sel]];
   int hw = ui_text_width(&ui_tb9, "enter  insert", -1);
   ui_draw_text(&ui_tb9, "enter  insert", -1, 308 - hw, SY, ramp(UC_SUB, UC_BG), 0);
@@ -386,6 +466,12 @@ static void paint_band(int b, int e) { // everything in rows [b, e)
       strcpy(m, "No command matches \"");
       strcat(m, s.q);
       strcat(m, "\"");
+#ifdef FLOWCE_C3X
+      if (qmode) { // (the topics stay one key away)
+        strcpy(m, "No question matches");
+        ui_draw_text(&ui_tr10, "clear: back to the topic list", -1, (UI_W - ui_text_width(&ui_tr10, "clear: back to the topic list", -1)) / 2, LT + 70, ramp(UC_SUB, UC_BG), 0);
+      }
+#endif
       ui_draw_text(&ui_tr12, m, -1, (UI_W - ui_text_width(&ui_tr12, m, -1)) / 2, LT + 50, ramp(UC_SUB, UC_BG), 0);
     }
   }
@@ -511,6 +597,76 @@ static __attribute__((noinline)) int help_page(const catalogFunc & c) {
   const int k = focus_text("Help on command", h, 1);
   delete[] h;
   return k;
+}
+#endif
+#ifdef FLOWCE_C3X
+// the question search: q (in, out: kept) its query; the entry's target (focus_cxidx.h), CX_NONE if cancelled
+int focus_qsearch(char * q, int qsize) {
+  S = new cat_state;
+  cat_state & s = *S;
+  qmode = 1;
+  s.C = 0;
+  s.nc = (int)(sizeof CXI / sizeof CXI[0]);
+  s.idx = new short[s.nc];
+  s.cls = new unsigned char[s.nc];
+  s.tab = s.ql = 0;
+  for (const char * p = q; *p && s.ql < QMAX; ++p) s.q[s.ql++] = low(*p);
+  s.q[s.ql] = 0;
+  s.sn = -1; s.sb = -2; s.sf = -2;
+  focus_status_label("QUESTION SEARCH");
+  lock_alpha(); // plain keys type letters (0: a space; 2nd: digits)
+  static const char * const QK[5] = {"", "", "", "", ""};
+  focus_bar_tabs(QK, -1);
+  qdirty = 1;
+  int res = CX_NONE, plain = 0;
+  for (;;) {
+    if (qdirty && !key_waiting()) filter(0);
+    if (!key_waiting()) update();
+    int k;
+    focus_phase = 0;
+    GetKey(&k);
+    if (k == KEY_CTRL_ALPHA) { lock_alpha(); continue; }
+    if (k == KEY_CTRL_SHIFT) { reset_kbd(); plain = 1; continue; }
+    if (plain) { plain = 0; lock_alpha(); }
+    const int ch = (k >= 'a' && k <= 'z') || (k >= '0' && k <= '9') ? k : k >= 'A' && k <= 'Z' ? k + 32 : k == KEY_CHAR_SPACE ? ' '
+      : k == KEY_CHAR_POW ? '^' : k > 32 && k < 127 && strchr("+-*/(),.=", k) ? k : 0; // (symbols kept as typed: between words)
+    if (k == KEY_CTRL_DEL && !s.ql) break;
+    if (k == KEY_CTRL_AC || k == KEY_CTRL_EXIT) { // clear: the query (again on an empty one: back to the list)
+      if (!s.ql) break;
+      s.ql = 0; s.q[0] = 0; qdirty = 1;
+      continue;
+    }
+    if (k == KEY_CTRL_EXE || k == KEY_CTRL_OK) {
+      if (qdirty) filter(0); // (enter right after typing: the list for the whole query)
+      if (s.ni && !qdirty) { res = CXI[s.idx[s.sel]].target; break; }
+      continue;
+    }
+    if (ch && s.ql < QMAX && (ch != ' ' || (s.ql && s.q[s.ql - 1] != ' '))) { s.q[s.ql++] = (char)ch; s.q[s.ql] = 0; qdirty = 1; }
+    else if (k == KEY_CTRL_DEL) { s.q[--s.ql] = 0; qdirty = 1; }
+    else {
+      int ns = s.sel;
+      if (k == KEY_CTRL_UP && ns > 0) --ns;
+      if (k == KEY_CTRL_DOWN && ns < s.ni - 1) ++ns;
+      if (k == KEY_CTRL_LEFT) ns = ns > ROWS ? ns - ROWS : 0;
+      if (k == KEY_CTRL_RIGHT) ns = ns + ROWS < s.ni ? ns + ROWS : s.ni - 1;
+      if (ns < 0) continue;
+      s.sel = ns;
+      if (ns < s.top) s.top = ns;
+      if (ns >= s.top + ROWS) s.top = ns - ROWS + 1;
+    }
+  }
+  int n = s.ql < qsize - 1 ? s.ql : qsize - 1; // (the query kept for the next search)
+  memcpy(q, s.q, n);
+  q[n] = 0;
+  delete[] s.idx;
+  delete[] s.cls;
+  delete S;
+  S = 0;
+  qmode = 0;
+  reset_kbd();
+  focus_status_label(0);
+  focus_invalidate();
+  return res;
 }
 #endif
 int focus_catalog(const char * query, char * out, int outsize) {

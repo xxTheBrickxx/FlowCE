@@ -19,6 +19,7 @@ for u in collisions circular collisions-circular; do # (the Physics units' bundl
   python tools/personal/verify_bundle.py "$f" "${a[@]}" | tail -1
 done
 if [ -f _site/files/FlowCE-Aerospace.b84 ]; then python tools/personal/verify_bundle.py _site/files/FlowCE-Aerospace.b84 --expect aero1 --expect-not calc3 --expect-not collisions --expect-not circular | tail -1; fi
+if [ -f _site/files/FlowCE-extrema.b84 ]; then python tools/personal/verify_bundle.py _site/files/FlowCE-extrema.b84 --expect extrema --expect-not calc3 --expect-not collisions --expect-not circular --expect-not aero1 | tail -1; fi
 python tools/personal/catalog_check.py _site # (release check: no unit or file of the live page dropped)
 cat _site/files/editions.json
 python -c "import json; j=json.load(open('_site/files/packs.json')); print('packs.json:', j['packs'], 'default', j['default']); [print(' ', c, b['file'], b['size']) for c, b in sorted(j['builds'].items())]"

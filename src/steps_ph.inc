@@ -25,12 +25,15 @@
 // The units: FLOWCE_PH_MOM (momentum, collisions: rows 1-56) and FLOWCE_PH_UCM (circular motion, steps_ph_ucm.inc,
 // after them); a build has either or both (makefile PHMOM, PHUCM; focus_menu.cc numbers its menus to match).
 #include "steps_c3core.inc"
-#if defined HOSTGIAC && !defined FLOWCE_AERO // (the host build tests both units; tools/hostgiac's aero variant the Aerospace edition)
+#if defined HOSTGIAC && !defined FLOWCE_AERO && !defined FLOWCE_C3X // (the host build tests both units; tools/hostgiac's aero variant the Aerospace edition)
 #define FLOWCE_PH_MOM
 #define FLOWCE_PH_UCM
 #endif
-#if defined FLOWCE_PH_UCM || defined FLOWCE_AERO // (the plan's and fields' extensions: circular motion's, used by Aerospace too)
+#if defined FLOWCE_PH_UCM || defined FLOWCE_AERO || defined FLOWCE_C3X // (the plan's and fields' extensions: circular motion's, used by Aerospace and Calc 3 extrema too)
 #define PH_EXT
+#endif
+#if defined FLOWCE_AERO || defined FLOWCE_C3X // (an edition or unit with its own rows: _ text fields, # titles)
+#define PH_OWN
 #endif
 
 struct phprob { const char * ax, * fl, * pl, * an, * cd; };
@@ -40,6 +43,13 @@ struct phprob { const char * ax, * fl, * pl, * an, * cd; };
 #endif
 #include "steps_ae_z.inc"
 enum { PH_N = PHZ_N_AE };
+#elif defined FLOWCE_C3X // (Calc 3: Extrema & Optimization: its own rows, steps_cx_rows.inc)
+#define FLOWCE_PH_CX // (steps_cx_z.inc's guard)
+#ifdef HOSTGIAC
+#include "steps_cx_src.inc"
+#endif
+#include "steps_cx_z.inc"
+enum { PH_N = PHZ_N_CX };
 #else
 #ifdef HOSTGIAC
 #include "steps_ph_rows.inc" // (the rows as text: the host build checks the compressed table against them)
@@ -78,6 +88,8 @@ static NOINL const phprob & phrow(int k){
   if (k==phrowk_) return phrow_;
 #ifdef FLOWCE_AERO
   const unsigned short * r=PHZ_ROW_AE+5*(k-1); const unsigned char * b=PHZ_BITS_AE; const unsigned short * off=PHZ_OFF_AE;
+#elif defined FLOWCE_C3X
+  const unsigned short * r=PHZ_ROW_CX+5*(k-1); const unsigned char * b=PHZ_BITS_CX; const unsigned short * off=PHZ_OFF_CX;
 #else
   const bool m=k<=PHZ_N_MOM;
   const unsigned short * r=(m?PHZ_ROW_MOM:PHZ_ROW_UCM)+5*(k-1-(m?0:PHZ_N_MOM));
@@ -287,12 +299,27 @@ static NOINL bool phhasvec(const gen & e){
 }
 static NOINL std::string phsubname(const std::string & n,const char * c){ return n.find('_')==std::string::npos?n+"_"+c:n+c; }
 // a value as a line shows it: exact, its decimal after it
-static NOINL std::string phshow(const gen & v){ if (!phvec2(v)) return c3d(v); const gen x=phc(v,0),y=phc(v,1); return c3fs("[%d,%d]",&x,&y); }
+static NOINL std::string phshow(const gen & v){
+#ifdef FLOWCE_C3X
+  if (v.type==_VECT) return c3p(v); // (a point, a list: exact)
+  if (v.type==_IDNT){ // (a text answer, "(0,0) local min": a string; as a name it prints in backquotes, no glyph on the CE)
+    std::string t=v._IDNTptr->id_name; bool w=false;
+    for (size_t i=0;i<t.size();++i) if (!isalnum((unsigned char)t[i]) && t[i]!='_') w=true;
+    if (!w) return c3d(v);
+    std::string r("\""); for (size_t i=0;i<t.size();++i) if (t[i]!='`') r+=t[i]=='_'?' ':t[i];
+    return r+'"';
+  }
+#endif
+  if (!phvec2(v)) return c3d(v); const gen x=phc(v,0),y=phc(v,1); return c3fs("[%d,%d]",&x,&y); }
 // target = e: computed, shown with the values, then its value (a vector: each direction on its own)
 // raw: the plan's text of e; custom: a line shown in its place (then no line with the values)
 static NOINL bool phcompute(const std::string & title,const std::string & tn,const gen & e,const std::string & raw,bool custom){
   const gen T=txt(tn);
-  const bool vec=phhasvec(e),same=raw==tn; // (same: v=v, the vector field itself; p_f-p_i=p_f-p_i: the title on the values' line)
+#ifdef FLOWCE_C3X
+  const bool vec=false,same=raw==tn; // (lists are lists here: points, gradients, data)
+#else
+  const bool vec=phhasvec(e),same=raw==tn;
+#endif // (same: v=v, the vector field itself; p_f-p_i=p_f-p_i: the title on the values' line)
   bool titled=title.empty();
   if (!same){ PL(title,txt(tn+"="+raw)); titled=true; }
   if (vec){
@@ -312,7 +339,11 @@ static NOINL bool phcompute(const std::string & title,const std::string & tn,con
     return true;
   }
   gen v;
+#ifdef FLOWCE_C3X
+  if (0){
+#else
   if (is(e,at_integrate) && arg(e).type==_VECT && arg(e)._VECTptr->size()==4){ // the antiderivative, then F(b)-F(a)
+#endif
     const gen f=subst(arg(e,0),gen(*phN_),gen(*phV_),false,CTX),x=arg(e,1),a=phval(arg(e,2)),b=phval(arg(e,3));
     const gen F=c3s(symbolic(at_integrate,makesequence(f,x)));
     PL(titled?std::string():title,txt(tn+"="+c3p(phput(e))));
@@ -351,6 +382,7 @@ static NOINL bool phsolve(const std::string & title,const gen & L,const gen & R,
   phset(n,v);
   return true;
 }
+#ifndef FLOWCE_C3X // (Physics' own builtins: not reachable from the extrema unit's rows)
 // &graph: the corner points' trapezoids, each signed, their sum (into J, or A)
 static NOINL bool phgraph(){
   const int j=phat(txt("P"));
@@ -398,6 +430,7 @@ static NOINL bool phext(){
   phset(txt(ax?"p_x":"p_y"),keep);
   return true;
 }
+#endif
 #ifdef PH_EXT
 // <e|if positive|if negative|if zero: the note for e's sign (none for a symbolic e: no sign to tell)
 static NOINL bool phsignnote(const std::string & s){
@@ -412,6 +445,7 @@ static NOINL bool phsignnote(const std::string & s){
 }
 static NOINL double phd(const char * n){ const int j=phat(txt(n)); return j<0?0:c3dbl((*phV_)[j]); }
 static NOINL gen phnum(double d,int sig=4){ return gen(c3g6(d,sig),CTX); }
+#ifndef FLOWCE_C3X
 // &fit: the lists x and y (at least 3 points): the least-squares line y = s x + b, the line through the origin
 // y = s_0 x, and a small graph of the points and the line. title: what the axes are
 static NOINL bool phfit(const std::string & title){
@@ -506,14 +540,18 @@ static NOINL bool phdirpic(){
   return true;
 }
 #endif
+#endif
 
 #ifdef FLOWCE_AERO
 #include "steps_ae.inc" // (the Aerospace edition's field types and builtins)
 #endif
+#ifdef FLOWCE_C3X
+#include "steps_cx.inc" // (Calc 3 extrema: Lagrange, least squares, regions, the second partial test...)
+#endif
 
 // ---- a problem: its fields read, its plan run, its answers
 // (circular motion's rows: a numeric angle in decimals, as exact sines and tangents of 30 deg nest past the stack)
-#if defined FLOWCE_AERO
+#if defined FLOWCE_AERO || defined FLOWCE_C3X
 #define PHUCM_(k) true
 #elif defined FLOWCE_PH_UCM && defined FLOWCE_PH_MOM
 #define PHUCM_(k) ((k)>56)
@@ -542,7 +580,9 @@ static NOINL gen phrun(int k,const vecteur & a){
     const std::string & d=fl[i];
     const size_t t1=d.find('~'),t2=d.find('~',t1+1),t3=d.find('~',t2+1),t4=d.find('~',t3+1);
     std::string name=d.substr(0,t1),def=d.substr(t3+1,t4-t3-1);
-#ifdef FLOWCE_AERO
+#ifdef FLOWCE_C3X
+    const char ty=name[0]=='_'?'_':0; // (text fields only)
+#elif defined PH_OWN
     const char ty=name[0] && strchr("^#@$*%[|_",name[0])?name[0]:0;
 #elif defined PH_EXT
     const char ty=name[0] && strchr("^#@$*%[",name[0])?name[0]:0;
@@ -562,11 +602,15 @@ static NOINL gen phrun(int k,const vecteur & a){
     gen v;
     int u=0; (void)u;
 #ifdef PH_EXT
+#ifdef PH_OWN
 #ifdef FLOWCE_AERO
     if (ty=='|'){ v=aeunit(s,dim,name); if (is_undef(v)) return c3fail(dim=='v'?"a speed: 50m/s, 97kt, 112mph, 164ft/s":dim=='h'?"a length: 3000ft, 900m, 2km":dim=='A'?"an area: 16.2m^2, 174ft^2":dim=='F'?"a force: 2400lb, 10680N, 10kN":dim=='p'?"a pressure: 101325Pa, 29.92inHg, 2116psf":dim=='t'?"a temperature: 15C, 59F, 288.15K, 518.67R":"a density: 1.225kg/m^3, 0.002377slug/ft^3",i); }
-    else if (ty=='_') v=string2gen(s,false);
     else
 #endif
+    if (ty=='_') v=string2gen(s,false);
+    else
+#endif
+#ifndef FLOWCE_C3X
     if (ty=='*'){
       v=phrate(s,u);
       if (is_undef(v)) return c3fail(u<0?"add its unit: 2s (period), 2.5Hz, 33rpm or 4rad/s":"can't read this rate",i);
@@ -586,7 +630,12 @@ static NOINL gen phrun(int k,const vecteur & a){
     }
     else
 #endif
+#endif
+#ifdef FLOWCE_C3X
+    v=phmath(s);
+#else
     v=ty=='^'?phvec(s):ty=='#'?phpoints(s):phmath(s);
+#endif
     if (is_undef(v)) return c3fail(ty=='^'?"a vector: (3,-4), 10,E, 20,S or 15,N30E":ty=='#'?"points: (0,0),(2,4),(4,0)":"can't read this value",i);
 #ifdef PH_EXT
     if (ty=='@' && u) PT(u==1?"An angle in radians":"An angle, kept as a symbol",txt(c3fs("%s=%p",name.c_str(),&v))); else
@@ -612,7 +661,9 @@ static NOINL gen phrun(int k,const vecteur & a){
     l=e?e+1:l+strlen(l);
     if (line[0]=='!'){ PN(phfrom(line,1)); continue; }
 #ifdef PH_EXT
+#ifndef FLOWCE_C3X
     if (line[0]=='%'){ PD(phfrom(line,1)); continue; }
+#endif
     if (line[0]=='<'){ if (!phsignnote(phfrom(line,1))) return c3m_?undef:c3fail("no answer for these values",-1); continue; }
     if (line[0]=='?'){ // (computed only if not typed: else the value typed, said so)
       const size_t t=line.find('~'),eq=line.find('=',t);
@@ -627,10 +678,14 @@ static NOINL gen phrun(int k,const vecteur & a){
     const size_t t2=ex.find('~');
     if (t2!=std::string::npos){ shown=ex.substr(0,t2); ex=phfrom(ex,t2+1); }
     bool ok=true;
+#ifdef FLOWCE_C3X
+    if (ex[0]=='&' && ex[1]=='x') ok=cxbuiltin(ex.c_str()+2,title);
+#else
     if (ex=="&graph") ok=phgraph();
     else if (ex=="&possible") ok=phpossible();
     else if (ex=="&extaxis") ok=phext();
-#ifdef PH_EXT
+#endif
+#if defined PH_EXT && !defined FLOWCE_C3X
     else if (ex=="&fit") ok=phfit(title);
     else if (ex=="&trials") ok=phtrials();
     else if (ex=="&dir") ok=phdirpic();
@@ -653,7 +708,11 @@ static NOINL gen phrun(int k,const vecteur & a){
         PC(txt(c3p(phput(arg(q,0)))+"="+c3p(phput(arg(q,1)))));
     }
     else {
+#ifdef FLOWCE_C3X
+      const size_t at=std::string::npos; // (no solve-for lines in the extrema unit's rows)
+#else
       const size_t at=ex.rfind('@');
+#endif
       if (at!=std::string::npos){
         const gen q(ex.substr(0,at),CTX);
         if (!is(q,at_equal)) return c3fail("plan",-1);
@@ -684,7 +743,11 @@ static NOINL gen phrun(int k,const vecteur & a){
     if (n=="possible"){ PT("Answer: "+n+": "+c3p(v),txt(n+"="+c3p(v))); if (!out.empty()) out+=","; out+=n+"="+c3p(v); continue; }
     const bool num=phvec2(v)?c3real(phc(v,0)) && c3real(phc(v,1)):c3real(v);
     std::string a,head="Answer: ";
+#ifdef FLOWCE_C3X
+    if (0){
+#else
     if (kind=='v' && phvec2(v)){
+#endif
       const gen vx0=phc(v,0),vy0=phc(v,1);
       const gen m=c3s(sqrt(phc(v,0)*phc(v,0)+phc(v,1)*phc(v,1),CTX));
       std::string ang; const std::string cps=num?phcompass(v,ang):std::string();
@@ -785,7 +848,7 @@ static NOINL gen ph_problem(const gen & input){
   vecteur a;
   const int k=phcall(input,a);
   if (!k) return 0;
-#ifdef FLOWCE_AERO
+#ifdef PH_OWN
   { const char * c=phrow(k).cd; if (*c=='#'){ const char * e=strchr(c,'\n'); return string2gen(e?std::string(c+1,e):std::string(c+1),false); } }
 #endif
   { const char * c=phrow(k).cd; if (*c=='$'){ const char * e=strchr(c,'\n'); return txt(e?std::string(c+1,e):std::string(c+1)); } }

@@ -24,9 +24,34 @@ When the user says **"Here's my next unit recap"**, do the steps below in order.
 |---|---|---|---|---|
 | calc3 | `CALC3=1` / `FLOWCE_CALC3` | more → Calc 3 → Sets 32-38 (19 tools) | `src/steps_c3.inc`, `m_c3`/`AF_C3` in `src/focus_menu.cc` | `tests/calc3/` |
 | physics: momentum (Physics edition) | `PHYS=1` / `FLOWCE_PHYS`, unit `PHMOM=1` / `FLOWCE_PH_MOM` | at launch, or more → Physics → Collisions and momentum (56 problems, 10 concepts), Physics Math Tools | `src/steps_ph_rows.inc` (rows 1-56), `src/steps_ph.inc`, `#ifdef FLOWCE_PHYS` in `src/focus_menu.cc` | `tests/physics/` (cases.txt) |
+| extrema (Math, its own app) | `C3X=1` / `FLOWCE_C3X` (with `PHYS=1`, no other pack), variant `en-steps-q0000010001-i30b-v15` (10th digit) | opens at launch: 0 Search a question, 1 Lagrange (2 Qs) ... 7 Bonus geometry, 8 Practice run, 9 Math tools; more → Extrema | `src/steps_cx_rows.inc` (+ `_z`, `_ids.h`, `_src.inc`, `_nodes.h`), builtins `src/steps_cx.inc` (`&xlag` `&xdist` `&xcrit` `&xfail` ...), search `src/focus_cxidx.h` (index) + `src/focus_cxq.inc` (ranking) + `focus_qsearch` in `focus_catalog.cc`, lists `ND_*` in `focus_menu.cc` | `tests/cx/` (cases.txt 57, independent_check.py, search_test.cc, cemu_cx.sh) |
 | physics: uniform circular motion | `PHUCM=1` / `FLOWCE_PH_UCM` | Physics guide → Uniform circular motion: Solve by situation (A-G), FRQ Coach (6 FRQs, packet order), Formulas & diagrams (85 rows) | `src/steps_ph_ucm.inc` (u0-u84), lists `u0..u16` in `focus_menu.cc` | `tests/physics/ucm_cases.txt`, `ucm_check.py`, `cemu_ucm.sh` |
 
-Pack code digits (site/packs.py order): `series vectors stats diffeq calc3`. A new unit appends a digit.
+Pack code digits (site/packs.py order): `series vectors stats diffeq calc3 extrema`. A new unit appends a digit.
+
+**Math units rule (every Math unit, now and later): each is an optional checkbox under Math on the same page, and
+stays one.** A unit too big to share an app (Calc 3: Extrema & Optimization: its own app, 2,815,335 B, 2.7 KB left)
+is its own bundle (`FlowCE-extrema.b84`, `?packs=extrema`); ticking it with other add-ons keeps every box as ticked
+and shows that combination's size and the limit: `site_personalize.py` writes a lower bound for each such
+combination from `too_big.json`'s `extrema_with` (each add-on's measured cost), labelled as an estimate, not a
+build; the page then offers the bundles that exist. The earlier Math bundles are copied unchanged (byte-identical).
+
+### Calc 3: Extrema & Optimization (personal-7)
+- Built on the Physics guide's engine (rows, forms, plans, steps) with its own rows and menus; `tools/personal/
+  cx_bundle.sh <rel> extrema-N` builds and bundles it (`-i30b`: it fits no other way). `phzip.sh` also compresses
+  its rows. Host: `HGV=cx bash tools/personal/hostbuild.sh`, `HGV=cx python tests/physics/run_phys_tests.py
+  tests/cx/cases.txt`, `python tests/cx/independent_check.py`; search ranking: compile `tests/cx/search_test.cc` in
+  WSL (`g++ -std=c++17 -I src`). CEmu: `bash tests/cx/cemu_cx.sh <bundle> <tag> [install search solve]`.
+- Question search: 0 or any letter in its lists opens it; the query (up to 79 chars, symbols + - * / ^ = ( ) , .
+  kept as typed, words only ranked) is kept while the app runs; a result opened then left goes back to it. Ranking:
+  phrases (question openings) > '!' words > plain words; abbreviations and plurals normalized (cx_word); results
+  below 40% of the best are hidden.
+- personal-7 lesson: the app stopped at launch with ERR: BAD ADDRESS although the 0xFC guard was in (see personal-4):
+  a stale AppIns name in the VAT pointed into flash the app now occupies, at a byte that happened to be 0xFC.
+  `remove_installer_vars` now also checks the record's type (0x15), its own address (record +6..+8), the name's
+  length (+9) and the name (+10) before `_DelVarArc`. Applies to every FLOWCE_PHYS build from now on (Physics and
+  Aerospace bundles were not rebuilt for it). Find such a failure: save a state after install, launch with
+  `CEMU_TRACE_DUMP=4000000` and `trace`, count `_DelVarArc` (0x021434) calls from the app against a good bundle's.
 
 ## Aerospace Engineering edition (third edition, personal-6)
 - Variant `en-steps-q000001001` (9th digit AERO=1, makefile `AERO`: `-DFLOWCE_PHYS -DFLOWCE_AERO -DFLOWCE_PH_AE`, no

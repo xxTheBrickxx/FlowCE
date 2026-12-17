@@ -37,10 +37,10 @@ let build = 'normal';     // the version picked
 // each combination that fits in an app (43 flash pages), by its code: a digit for each pack of
 // packs.packs, 1 in ('0011': statistics and differential equations, FlowCE.b84). Without that file
 // (a site from before 3.0), FlowCE.b84 alone and no customizer.
-const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38', // (calc3: the personal edition's unit)
+const PACK_NAMES = { series: 'Series and sequences', vectors: 'Vectors and curves', stats: 'Statistics and probability', diffeq: 'Differential equations', calc3: 'Calc 3, sets 32-38', extrema: 'Calc 3: Extrema & Optimization', // (calc3, extrema: the personal edition's Math units)
   collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion', // (the Physics edition's units: files/physics.json)
   aero1: 'Unit 1: Aerospace Fundamentals' }; // (the Aerospace edition's units: files/aerospace.json)
-const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3',
+const PACK_SHORT = { series: 'Series & sequences', vectors: 'Vectors & curves', stats: 'Statistics', diffeq: 'Differential equations', calc3: 'Calc 3', extrema: 'Extrema & Optimization',
   collisions: 'Momentum, Impulse & Collisions', circular: 'Uniform Circular Motion', aero1: 'Aerospace Unit 1' };
 // (personal edition) each edition its own catalog: Math's add-ons (files/packs.json), Physics' units (files/physics.json),
 // the same shape. A box ticked stays ticked: a combination with no bundle says why (its measured size, the limit) and
@@ -323,6 +323,7 @@ function showPacks() {
     const tb = (packs.too_big || {})[code];
     const what = pk.length ? listText(pk.map(p => PACK_SHORT[p])) : (UNITS_ED(build) ? 'no units' : 'no add-ons');
     const why = pk.length === 0 ? 'pick at least one.'
+      : tb && tb.min ? `together they would need at least ${Number(tb.min).toLocaleString('en-US')} bytes (an estimate from measured sizes, not a build: ${tb.why}), over the app's limit of ${LIMIT.toLocaleString('en-US')} (43 flash pages). Each has its own bundle below: install the one you need now (they are the same app, FlowCE, so one replaces the other).`
       : tb ? `together they measured ${Number(tb).toLocaleString('en-US')} bytes, over the app's limit of ${LIMIT.toLocaleString('en-US')} (43 flash pages).`
         : `no bundle was built for this combination in this release (each app is limited to ${LIMIT.toLocaleString('en-US')} bytes).`;
     const alts = alternatives();

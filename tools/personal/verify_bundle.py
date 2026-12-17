@@ -10,6 +10,7 @@ MARKERS = {'calc3': [b'Sets 32-38', b'impl3(', b'rates3(', b'Tangent plane: F(x,
            'physics': [b'Physics Math Tools...', b'phy('],  # (the Physics edition, any of its units)
            'collisions': [b'Collisions and momentum...', b'Max compression (2 carts)'],
            'circular': [b'Uniform circular motion...', b'FRQ Coach (packet order)...', b'Solve by situation...'],
+           'extrema': [b'Lagrange multipliers (2 Qs)', b'Practice run: 9 problems', b'QUESTION SEARCH'],  # (Calc 3: Extrema & Optimization)
            'aero1': [b'Lift + drag + L/D (all at once)', b'Weight & balance...', b'Atmosphere (ISA)...']}  # (the Aerospace edition, unit 1)
 
 

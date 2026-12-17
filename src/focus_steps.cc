@@ -562,7 +562,7 @@ static int table_geom(const char * s, int lv, short * cw, short * ra, short * rh
   for (int j = 1; j < nc; ++j) w += cw[j] + (j > 1 ? TG : 0);
   return w;
 }
-#if defined FLOWCE_PHYS || defined HOSTGIAC
+#if (defined FLOWCE_PHYS && !defined FLOWCE_C3X) || defined HOSTGIAC // (the Calc 3 extrema unit draws no diagrams)
 // (Physics) a diagram: commands separated by ';', each a letter, numbers separated by ',' (2 px units from the
 // item's top left), then an optional label. o/O circle (dashed/solid) cx,cy,r; e dashed ellipse cx,cy,rx,ry;
 // u arc cx,cy,r,a0,a1 (degrees, counterclockwise from +x); r the same with an arrowhead at a1 (a rotation);
@@ -702,6 +702,7 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
       fe = -1;
       continue;
     }
+#if !defined FLOWCE_C3X || defined HOSTGIAC
     if (const char * dg = steps_diagram(v[i])) { // (a Physics diagram: its height in 2 px units after h, else 50)
       const int h = dg[0] == 'h' ? 2 * atoi(dg + 1) : 100;
       put(K_DIAG, dup(dg, strlen(dg)), X, y, W, h, 0, 0);
@@ -709,6 +710,7 @@ static __attribute__((noinline)) void lay_steps(const char * head, const std::ve
       fe = -1;
       continue;
     }
+#endif
 #endif
     const char * title = steps_title(v[i]);
     focus_phase = 133;
@@ -884,7 +886,7 @@ static void draw_item(const item & it, int y, int bg) { // y: its top on the scr
   case K_BOX: ui_rrect(0, x, y, it.w, it.h, 8, UC_ACCSOFT, bg); return;
 #endif
   case K_TABLE: draw_table(it, y, bg); return;
-#if defined FLOWCE_PHYS || defined HOSTGIAC
+#if (defined FLOWCE_PHYS && !defined FLOWCE_C3X) || defined HOSTGIAC // (the Calc 3 extrema unit draws no diagrams)
   case K_DIAG: draw_diag(it, y, bg); return;
 #endif
   case K_CHIP: { // (as the console's forms chip)

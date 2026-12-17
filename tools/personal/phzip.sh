@@ -22,4 +22,6 @@ for u in MOM UCM; do g++ -std=c++17 -DROWS='"steps_ph_rows.inc"' -DFLOWCE_PH_$u 
 python3 "$REPO/tools/personal/phzip.py" "$REPO/src/steps_ph_z.inc" MOM="$T/MOM.bin" UCM="$T/UCM.bin"
 g++ -std=c++17 -DROWS='"steps_ae_src.inc"' -DFLOWCE_PH_AE -I"$REPO/src" -o "$T/d" "$T/d.cc"; "$T/d" > "$T/AE.bin"
 python3 "$REPO/tools/personal/phzip.py" "$REPO/src/steps_ae_z.inc" AE="$T/AE.bin"
+g++ -std=c++17 -DROWS='"steps_cx_src.inc"' -I"$REPO/src" -o "$T/d" "$T/d.cc"; "$T/d" > "$T/CX.bin"
+python3 "$REPO/tools/personal/phzip.py" "$REPO/src/steps_cx_z.inc" CX="$T/CX.bin"
 rm -rf "$T"

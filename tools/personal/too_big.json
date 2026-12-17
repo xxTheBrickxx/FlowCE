@@ -1,3 +1,4 @@
-{"_": "Sizes measured (bytes of the app) for combinations that do not fit in 2,818,045 B: the installer page shows them beside the boxes. Codes: Math series vectors stats diffeq calc3; Physics collisions circular.",
- "math": {"10001": 2905575},
+{"_": "Sizes measured (bytes of the app) for combinations that do not fit in 2,818,045 B: the installer page shows them beside the boxes. Codes: Math series vectors stats diffeq calc3 extrema; Physics collisions circular. extrema_with: what each Math add-on adds to an app (measured, v15.0: no packs 2,717,431; +diffeq 2,784,807; +stats 2,778,807; calc3 alone 2,754,151; calc3+vectors 2,817,543; calc3+series 2,905,575): Extrema & Optimization is its own app (the guide's engine), 2,815,335 B alone, so any add-on beside it needs at least its size plus the add-on's (site_personalize.py writes these lower bounds for every such combination).",
+ "math": {"100010": 2905575},
+ "extrema_with": {"series": 151424, "vectors": 63392, "stats": 61376, "diffeq": 67376, "calc3": 36720},
  "physics": {}}

@@ -12,8 +12,8 @@ import zipfile
 
 # (personal edition: a fifth pack, calc3, the Calc 3 unit; FlowCE.b84 is DEFAULT's bundle: Calc 3 with
 # differential equations, statistics left out to fit. tools/personal/packs_build.sh names them so.)
-PACKS = ['series', 'vectors', 'stats', 'diffeq', 'calc3']
-DEFAULT = '00011'
+PACKS = ['series', 'vectors', 'stats', 'diffeq', 'calc3', 'extrema']  # (extrema: Calc 3: Extrema & Optimization, its own app)
+DEFAULT = '000110'
 
 
 def code_of(name):

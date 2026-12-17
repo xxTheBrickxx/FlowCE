@@ -21,8 +21,8 @@ if [ $# -ge 3 ]; then shift 2; PATCHES="$*"; else PATCHES=$([ "$V" = fixed ] && 
 S=$B/stage-$V; T=$B/tree-$V
 rm -rf "$S"; mkdir -p "$S/giac" "$S/ustl" "$S/ustlsrc" "$S/src" "$T"
 # (the variant "aero": the working tree, built with the Aerospace edition's guide, FLOWCE_AERO)
-EXTRA=""; [ "$V" = aero ] && EXTRA="-DFLOWCE_AERO -DFLOWCE_PH_AE"
-if [ "$V" = worktree ] || [ "$V" = aero ]; then
+EXTRA=""; [ "$V" = aero ] && EXTRA="-DFLOWCE_AERO -DFLOWCE_PH_AE"; [ "$V" = cx ] && EXTRA="-DFLOWCE_C3X"
+if [ "$V" = worktree ] || [ "$V" = aero ] || [ "$V" = cx ]; then
   cp "$REPO"/src/giac/*.cc "$REPO"/src/giac/*.h "$S/giac/"
   echo "working tree" > "$B/giac-ref-$V.txt"
 else

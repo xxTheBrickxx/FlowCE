@@ -1,0 +1,60 @@
+# Calc 3: Extrema & Optimization acceptance cases: row | fields => answer (row = 1 + its index in steps_cx_rows.inc).
+# Run: HGV=cx python tests/physics/run_phys_tests.py tests/cx/cases.txt   (expected values: tests/cx/independent_check.py)
+3 | x*y | x^2+y^2=1 | => `max=1/2≈0.5,at_max="(-sqrt(2)/2,-sqrt(2)/2),_(sqrt(2)/2,sqrt(2)/2)",min=-1/2≈-0.5,at_min="(-sqrt(2)/2,sqrt(2)/2),_(sqrt(2)/2,-sqrt(2)/2)"`
+5 | (1,2,3) | x+y+z=0 => d=2*sqrt(3)≈3.4641,closest="(-1,0,1)"
+3 | x^2*y | x^2+y^2=3 | => `max=2,at_max="(-sqrt(2),1),_(sqrt(2),1)",min=-2,at_min="(-sqrt(2),-1),_(sqrt(2),-1)"`
+3 | x+2*y | x^2+y^2=5 | => max=5,at_max="(1,2)",min=-5,at_min="(-1,-2)"
+3 | x*y*z | x+y+z=3 | => `largest=1,at_largest="(1,1,1)",smallest=0,at_smallest="(3,0,0),_(0,3,0),_(0,0,3)"`
+4 | x+y+z | x^2+y^2+z^2=1 | x+y=1 => max=(sqrt(2)+2)/2≈1.70711,at_max="(1/2,1/2,1/sqrt(2))",min=(-sqrt(2)+2)/2≈0.292893,at_min="(1/2,1/2,-1/sqrt(2))"
+5 | (2,0,0) | x^2+y^2=z^2 => `d=sqrt(2)≈1.41421,closest="(1,0,1),_(1,0,-1)"`
+14 | (0,1),(1,2),(2,2) => a=7/6≈1.16667,b=1/2≈0.5,SSE=1/6≈0.166667
+14 | (1,2),(2,3),(3,5),(4,4) => a=3/2≈1.5,b=4/5≈0.8,SSE=9/5≈1.8
+15 | (1,2),(2,3),(3,7) => b=29/14≈2.07143,SSE=27/14≈1.92857
+16 | (0,0,1),(1,0,2),(0,1,2),(1,1,4) => a=3/4≈0.75,b=3/2≈1.5,c=3/2≈1.5,SSE=1/4≈0.25
+21 | x^2+y^2 | (0,0),(2,0),(0,2) => `max=4,at_max="(2,0),_(0,2)",min=0,at_min="(0,0)"`
+22 | x^2+y^2 | -1 | 2 | 1 | 3 => max=13,at_max="(2,3)",min=1,at_min="(0,1)"
+22 | x^2-2*x*y+2*y | 0 | 3 | 0 | 2 => `max=9,at_max="(3,0)",min=0,at_min="(0,0),_(2,2)"`
+24 | x*y | (0,0) | 1 => `max=1/2≈0.5,at_max="(-sqrt(2)/2,-sqrt(2)/2),_(sqrt(2)/2,sqrt(2)/2)",min=-1/2≈-0.5,at_min="(-sqrt(2)/2,sqrt(2)/2),_(sqrt(2)/2,-sqrt(2)/2)"`
+33 | x^2+y^2 => `type="(0,0)_local_min"`
+33 | -x^2-y^2 => `type="(0,0)_local_max"`
+33 | x^2-y^2 => `type="(0,0)_saddle"`
+33 | x^4+y^4 => `type="(0,0)_local_min"`
+33 | x^4-y^4 => `type="(0,0)_saddle"`
+33 | x^3-3*x+y^3-3*y => `type="(1,1)_local_min,_(1,-1)_saddle,_(-1,1)_saddle,_(-1,-1)_local_max"`
+33 | x^4+y^4-4*x*y+1 => `type="(0,0)_saddle,_(1,1)_local_min,_(-1,-1)_local_min"`
+34 | x^3-3*x+y^3-3*y | (1,-1) => `type="(1,-1)_saddle"`
+52 | x^3-3*x+y^3-3*y => `n=4,points="(1,1),_(1,-1),_(-1,1),_(-1,-1)"`
+52 | x^3+y^3-3*x*y => `n=2,points="(0,0),_(1,1)"`
+55 | abs(x)+y^2 => nonsmooth="(0,0)"
+54 | abs(x)+y^2 => points=none,nonsmooth="(0,0)"
+55 | sqrt(x^2+y^2)+2 => nonsmooth="(0,0)"
+43 | 12 | 12 => x_max=2,max=128
+44 | 64 => value=128*sqrt(6)/9≈34.8372,at="(4*sqrt(6)/3,4*sqrt(6)/3,4*sqrt(6)/3)"
+45 | 32 => value=48,at="(4,4,2)"
+47 | x*y*z | x+y+z=1 | pos => value=1/27≈0.037037,at="(1/3,1/3,1/3)"
+48 | x*(12-2*x)^2 | 0 | 6 | 0 => x_max=2,max=128,x_min=none,min=none
+62 | (1,2,3) | x+y+z=0 => D=2*sqrt(3)≈3.4641,F=[-1,0,1]
+63 | (1,2) | 3*x+4*y=5 => D=6/5≈1.2,F=[7/25,26/25]
+64 | (2,1,3) | (0,0,0) | (1,1,1) => D=sqrt(2)≈1.41421,F=[2,2,2]
+65 | (3,4,0) | (1,0,0) => proj=[3,0,0],comp=3
+61 | (1,2,3) | (4,6,3) => d2=25,d=5
+# the worked examples and practice solutions (pages: no fields)
+7 => `max=1/2≈0.5,at_max="(-sqrt(2)/2,-sqrt(2)/2),_(sqrt(2)/2,sqrt(2)/2)",min=-1/2≈-0.5,at_min="(-sqrt(2)/2,sqrt(2)/2),_(sqrt(2)/2,-sqrt(2)/2)"`
+17 => a=7/6≈1.16667,b=1/2≈0.5,SSE=1/6≈0.166667
+27 => `max=4,at_max="(2,0),_(0,2)",min=0,at_min="(0,0)"`
+28 => max=13,at_max="(2,3)",min=1,at_min="(0,1)"
+36 => `type="(0,0)_local_min"`
+39 => `type="(0,0)_local_min"`
+40 => `type="(0,0)_saddle"`
+49 => x_max=2,max=128
+56 => `points="(1,1),_(1,-1),_(-1,1),_(-1,-1)"`
+57 => points=none,nonsmooth="(0,0)"
+69 => max=5,at_max="(1,2)",min=-5,at_min="(-1,-2)"
+73 => d=5*sqrt(6)/6≈2.04124,closest="(5/3,5/6,-5/6)"
+77 => a=3/2≈1.5,b=4/5≈0.8,SSE=9/5≈1.8
+81 => `max=9,at_max="(3,0)",min=0,at_min="(0,0),_(2,2)"`
+85 => `type="(0,0)_saddle,_(1,1)_local_min,_(-1,-1)_local_min"`
+89 => value=48,at="(4,4,2)"
+93 => `points="(0,0),_(1,1)"`
+97 => points=none,nonsmooth="(0,0)"
+101 => D=sqrt(2)≈1.41421,F=[2,2,2]

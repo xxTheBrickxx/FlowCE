@@ -1169,7 +1169,15 @@ static void remove_installer_vars(){
                      "pop iy\n\tpop ix\n\tpop hl\n\tpop de\n\tpop bc\n\tpop af" ::: "memory");
     if (!flowce_var_found){ ++miss; continue; }
     miss=0;
-    if (flowce_var_de<0xD00000u && *(volatile unsigned char *)flowce_var_de!=0xFC) continue; // (a stale name: left)
+    // (personal-7: a stale name can point into the app, now where INST's later records were, at a byte that happens
+    // to be 0xFC: the Calc 3 extrema app stopped so. A live record is flag 0xFC, size (2), type 0x15, 2 bytes, its own address (3), its name's length
+    // at +9 and the name at +10: all checked)
+    if (flowce_var_de<0xD00000u){
+      const volatile unsigned char * r=(const volatile unsigned char *)flowce_var_de;
+      bool live=r[0]==0xFC && r[3]==0x15 && r[9]==8 && (r[6]|r[7]<<8|(uintptr_t)r[8]<<16)==flowce_var_de;
+      for (int i=0;live && i<8;++i) live=r[10+i]==op1[1+i];
+      if (!live) continue; // (a stale name: left)
+    }
 #endif
     __asm__ volatile("push af\n\tpush bc\n\tpush de\n\tpush hl\n\tpush ix\n\tpush iy\n\t"
                      "ld iy, 0xD00080\n\t"

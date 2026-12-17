@@ -34,6 +34,7 @@ if repo:
     s = s.replace('<a href="https://github.com/tommyb3ll/FlowCE">GitHub</a>', f'<a href="{repo}">GitHub</a>', 1)
 banner = ('<p class="pill" style="display:block;margin:0 0 12px">Personal edition ({rel}) of '
           '<a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in three editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; '
+          'or tick <strong>Calc 3: Extrema &amp; Optimization</strong> (its own bundle: the quiz guide opens at launch, with a question search, on its own: no room for another add-on beside it); '
           '<strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion; <strong>Aerospace Engineering</strong> opens on its Aerospace menu (Unit 1: Aerospace Fundamentals). '
           'Math\'s standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics\' place: both don\'t fit). '
           'A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. '
@@ -60,7 +61,7 @@ chooser = f"""<section id="edition" class="wrap" style="padding-top:18px">
     <label class="opt ed-opt">
       <input type="radio" name="build" value="normal" checked>
       <span class="opt-head"><strong>Math</strong> <span class="ver" data-ver="normal"></span></span>
-      <span class="opt-text">FlowCE with Calc 3: more &rarr; Calc 3 &rarr; Sets 32&ndash;38 and its Test Guide, and FlowCE's math tools. Add-ons below change what's in it.</span>
+      <span class="opt-text">FlowCE with Calc 3: more &rarr; Calc 3 &rarr; Sets 32&ndash;38 and its Test Guide, and FlowCE's math tools. Add-ons below change what's in it, among them <strong>Calc 3: Extrema &amp; Optimization</strong> (the quiz guide: Lagrange, least squares, absolute and local extrema, optimization, critical points, bonus geometry; search by a question's first words; installed on its own).</span>
     </label>
     <label class="opt ed-opt">
       <input type="radio" name="build" value="physics">
@@ -101,6 +102,19 @@ for c, b in pk['builds'].items():
     b['sha256'] = sha(b['file'])
     if b['file'] in vers: b['version'] = vers[b['file']]
 pk['too_big'] = {c: n for c, n in MEASURED.get('math', {}).items() if c not in pk['builds']}
+# (Calc 3: Extrema & Optimization: its own app, with no room for an add-on: each combination with it and add-ons gets
+# a lower bound, its measured size plus each add-on's measured cost, shown as such: never built)
+if 'extrema' in pk['packs']:
+    ix = pk['packs'].index('extrema')
+    ex = next((b for c, b in pk['builds'].items() if c[ix] == '1' and c.count('1') == 1), None)
+    if ex:
+        others = [p for p in pk['packs'] if p != 'extrema']
+        for m in range(1, 1 << len(others)):
+            ps = [p for i, p in enumerate(others) if m >> i & 1]
+            c = ''.join('1' if p in ps or p == 'extrema' else '0' for p in pk['packs'])
+            if c in pk['builds']: continue
+            pk['too_big'][c] = {'min': ex['size'] + sum(MEASURED['extrema_with'][p] for p in ps),
+                                'why': 'Extrema & Optimization is its own app (' + format(ex['size'], ',') + ' bytes) with ' + format(packs_max - ex['size'], ',') + ' bytes to spare; ' + ', '.join(f"{p} adds {MEASURED['extrema_with'][p]:,}" for p in ps)}
 pj.write_text(json.dumps(pk, indent=1) + '\n')
 ph = {'packs': ['collisions', 'circular'], 'default': '11', 'max': packs_max, 'builds': {}, 'too_big': {}}
 sz = pathlib.Path('releases') / rel / 'physics-sizes.txt'
