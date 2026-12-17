@@ -1,5 +1,5 @@
 {
- "release": "personal-6",
+ "release": "personal-7",
  "editions": {
   "math": {
    "packs": [
@@ -7,62 +7,69 @@
     "vectors",
     "stats",
     "diffeq",
-    "calc3"
+    "calc3",
+    "extrema"
    ],
-   "default": "00011",
+   "default": "000110",
    "max": 2818045,
    "builds": {
-    "00001": {
+    "000010": {
      "file": "FlowCE-calc3.b84",
      "size": 2766519,
      "sha256": "850b1150408a495a3b811092e2df4f6cf390de4c119377107f49490c2b70244b"
     },
-    "00000": {
+    "000000": {
      "file": "FlowCE-core.b84",
      "size": 2686471,
      "sha256": "361c9709c4ff901dd99c5885a1032b63f63468dbd09c71fec860fee9ad103d0a"
     },
-    "00010": {
+    "000100": {
      "file": "FlowCE-diffeq.b84",
      "size": 2753303,
      "sha256": "6e6896749daef332e0177ce53db181bf7dbc9afdce0975c48e7e650e0df718b1"
     },
-    "10000": {
+    "000001": {
+     "file": "FlowCE-extrema.b84",
+     "size": 2815335,
+     "sha256": "34dc2abffe08cd318ae631e9a32fccf9b044fe7d24d2812eaef82f600b81ff48",
+     "version": "extrema-1"
+    },
+    "100000": {
      "file": "FlowCE-series.b84",
      "size": 2813191,
      "sha256": "e58938b0eb79759df1c3e9febd76888935722adb3766790b99a322ee6540ed96"
     },
-    "00101": {
+    "001010": {
      "file": "FlowCE-stats-calc3.b84",
      "size": 2806071,
      "sha256": "e209d71a9e9d13875ed97810bb9811115dfddab5f11972635308a2f9e0c26d42"
     },
-    "00110": {
+    "001100": {
      "file": "FlowCE-stats-diffeq.b84",
      "size": 2813767,
      "sha256": "c4ce3799b2cb075294fcce0c286e4d970758e27674dd918d093b5a60e331e311"
     },
-    "00100": {
+    "001000": {
      "file": "FlowCE-stats.b84",
      "size": 2746919,
      "sha256": "b903583f634a4189baef712f4b3d155d713560e08c75df165c21094aa7d0154b"
     },
-    "01010": {
+    "010100": {
      "file": "FlowCE-vectors-diffeq.b84",
      "size": 2817767,
      "sha256": "571a5a11976592847900b748499b1572521c6cc81877bba421918614bd1bcf8b"
     },
-    "01100": {
+    "011000": {
      "file": "FlowCE-vectors-stats.b84",
      "size": 2817783,
      "sha256": "117b16552833db9731cf0ac9cb7a92d8de5a59352f0139563897ce613d7840b0"
     },
-    "01000": {
+    "010000": {
      "file": "FlowCE-vectors.b84",
      "size": 2780855,
      "sha256": "e6a053b9af15ee66ca745378568f3b804b6941da477475ece00b0dba792a0ab9"
     },
-    "00011": {
+    "000110": {
      "file": "FlowCE.b84",
      "size": 2810791,
      "sha256": "2db73f6887577553aeee14c9267c2595d3c48b93013546091df8d652c7782e50",
@@ -70,7 +77,131 @@
     }
    },
    "too_big": {
-    "10001": 2905575
+    "100010": 2905575,
+    "100001": {
+     "min": 2966759,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424"
+    },
+    "010001": {
+     "min": 2878727,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392"
+    },
+    "110001": {
+     "min": 3030151,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392"
+    },
+    "001001": {
+     "min": 2876711,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; stats adds 61,376"
+    },
+    "101001": {
+     "min": 3028135,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, stats adds 61,376"
+    },
+    "011001": {
+     "min": 2940103,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, stats adds 61,376"
+    },
+    "111001": {
+     "min": 3091527,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, stats adds 61,376"
+    },
+    "000101": {
+     "min": 2882711,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; diffeq adds 67,376"
+    },
+    "100101": {
+     "min": 3034135,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, diffeq adds 67,376"
+    },
+    "010101": {
+     "min": 2946103,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, diffeq adds 67,376"
+    },
+    "110101": {
+     "min": 3097527,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, diffeq adds 67,376"
+    },
+    "001101": {
+     "min": 2944087,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; stats adds 61,376, diffeq adds 67,376"
+    },
+    "101101": {
+     "min": 3095511,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, stats adds 61,376, diffeq adds 67,376"
+    },
+    "011101": {
+     "min": 3007479,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, stats adds 61,376, diffeq adds 67,376"
+    },
+    "111101": {
+     "min": 3158903,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, stats adds 61,376, diffeq adds 67,376"
+    },
+    "000011": {
+     "min": 2852055,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; calc3 adds 36,720"
+    },
+    "100011": {
+     "min": 3003479,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, calc3 adds 36,720"
+    },
+    "010011": {
+     "min": 2915447,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, calc3 adds 36,720"
+    },
+    "110011": {
+     "min": 3066871,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, calc3 adds 36,720"
+    },
+    "001011": {
+     "min": 2913431,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; stats adds 61,376, calc3 adds 36,720"
+    },
+    "101011": {
+     "min": 3064855,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, stats adds 61,376, calc3 adds 36,720"
+    },
+    "011011": {
+     "min": 2976823,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, stats adds 61,376, calc3 adds 36,720"
+    },
+    "111011": {
+     "min": 3128247,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, stats adds 61,376, calc3 adds 36,720"
+    },
+    "000111": {
+     "min": 2919431,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "100111": {
+     "min": 3070855,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "010111": {
+     "min": 2982823,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "110111": {
+     "min": 3134247,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "001111": {
+     "min": 2980807,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; stats adds 61,376, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "101111": {
+     "min": 3132231,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, stats adds 61,376, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "011111": {
+     "min": 3044199,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; vectors adds 63,392, stats adds 61,376, diffeq adds 67,376, calc3 adds 36,720"
+    },
+    "111111": {
+     "min": 3195623,
+     "why": "Extrema & Optimization is its own app (2,815,335 bytes) with 2,710 bytes to spare; series adds 151,424, vectors adds 63,392, stats adds 61,376, diffeq adds 67,376, calc3 adds 36,720"
+    }
    }
   },
   "physics": {
@@ -128,6 +259,7 @@
   "FlowCE-calc3.b84",
   "FlowCE-core.b84",
   "FlowCE-diffeq.b84",
+  "FlowCE-extrema.b84",
   "FlowCE-series.b84",
   "FlowCE-stats-calc3.b84",
   "FlowCE-stats-diffeq.b84",

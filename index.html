@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=43e0d9ca91">
+<link rel="stylesheet" href="style.css?v=a826512b9a">
 </head>
 <body>
 
@@ -36,7 +36,7 @@
     <label class="opt ed-opt">
       <input type="radio" name="build" value="normal" checked>
       <span class="opt-head"><strong>Math</strong> <span class="ver" data-ver="normal"></span></span>
-      <span class="opt-text">FlowCE with Calc 3: more &rarr; Calc 3 &rarr; Sets 32&ndash;38 and its Test Guide, and FlowCE's math tools. Add-ons below change what's in it.</span>
+      <span class="opt-text">FlowCE with Calc 3: more &rarr; Calc 3 &rarr; Sets 32&ndash;38 and its Test Guide, and FlowCE's math tools. Add-ons below change what's in it, among them <strong>Calc 3: Extrema &amp; Optimization</strong> (the quiz guide: Lagrange, least squares, absolute and local extrema, optimization, critical points, bonus geometry; search by a question's first words; installed on its own).</span>
     </label>
     <label class="opt ed-opt">
       <input type="radio" name="build" value="physics">
@@ -55,7 +55,7 @@
 </section>
 <section class="hero wrap">
   <div class="hero-text">
-    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-6) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in three editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; <strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion; <strong>Aerospace Engineering</strong> opens on its Aerospace menu (Unit 1: Aerospace Fundamentals). Math's standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics' place: both don't fit). A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. Not an official FlowCE release.</p>
+    <p class="pill" style="display:block;margin:0 0 12px">Personal edition (personal-7) of <a href="https://github.com/tommyb3ll/FlowCE">FlowCE</a>, in three editions (pick one above): <strong>Math</strong> adds <strong>more &rarr; Calc 3 &rarr; Sets 32&ndash;38</strong>; or tick <strong>Calc 3: Extrema &amp; Optimization</strong> (its own bundle: the quiz guide opens at launch, with a question search, on its own: no room for another add-on beside it); <strong>AP Physics C: Mechanics</strong> opens on its physics guide, with the units you tick: Momentum, Impulse &amp; Collisions; Uniform Circular Motion; <strong>Aerospace Engineering</strong> opens on its Aerospace menu (Unit 1: Aerospace Fundamentals). Math's standard bundle is Calc 3 with Differential equations (Calc 3 takes Statistics' place: both don't fit). A box you tick stays ticked: a combination without a bundle says why (its size, the limit) and offers the ones that exist. Not an official FlowCE release.</p>
     <a class="pill" href="#new">New: FlowCE 3.0, choose what's in it</a>
     <div class="show" data-app="flowce">
       <h1><span class="wordmark big">Flow<span>CE</span></span></h1>
@@ -149,6 +149,11 @@
         <span class="addon-ico" aria-hidden="true">&#9992;</span>
         <span class="addon-name">Unit 1: Aerospace Fundamentals</span>
         <span class="addon-what">Lift, drag, atmosphere (ISA), weight &amp; balance, CG corrections, centroids, VOR, unit conversion</span>
+      </button>
+      <button type="button" class="addon" data-pack="extrema" aria-pressed="false" style="--pkc: var(--pk-extrema)">
+        <span class="addon-ico" aria-hidden="true">&lambda;</span>
+        <span class="addon-name">Calc 3: Extrema &amp; Optimization</span>
+        <span class="addon-what">Quiz guide: Lagrange, least squares, absolute and local extrema, optimization, critical points, geometry; question search; 9-problem practice run</span>
       </button>
       <button type="button" class="addon" data-pack="calc3" aria-pressed="false" style="--pkc: var(--pk-calc3)">
         <span class="addon-ico" aria-hidden="true">&nabla;f</span>
@@ -345,7 +350,7 @@
   <p>Parts of FlowCE 2.0 (the algebra steps, the graph screen, analyze, statistics and probability) were adapted from <a href="https://github.com/bupfff/DeltaCE">DeltaCE</a>, a GPL-3.0 fork of FlowCE.</p>
 </footer>
 
-<script type="module" src="installer.js?v=43e0d9ca91"></script>
+<script type="module" src="installer.js?v=a826512b9a"></script>
 <script>
   // a link to #new (the top bar, the pill) opens what's new
   (function () {
